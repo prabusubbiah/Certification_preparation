@@ -4462,6 +4462,8 @@ def exam_minutes(num):
 FEATURED_SETS = {
     "Official Exam (45)",
     "Community Exam (45)",
+    "Practice Exam 1 (45)",
+    "Practice Exam 2 (45)",
     "Core Complex (108)",
     "Complex 1 (45)",
     "Complex 2 (45)",
