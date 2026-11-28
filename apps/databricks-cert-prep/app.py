@@ -1,5 +1,6 @@
 """Databricks Cert Prep — trainer for the Databricks Data Engineer
-Associate and Data Engineer Professional certifications.
+Associate and Data Engineer Professional certifications, plus the
+Generative AI Engineer Associate certification.
 
 Three areas:
   1. Learn         — flashcards by certification and exam domain
@@ -35,9 +36,10 @@ ATTEMPTS_TABLE = f"{CATALOG}.{SCHEMA}.attempts"
 LEVELS = [
     {"label": "Data Engineer Associate", "value": "associate"},
     {"label": "Data Engineer Professional", "value": "professional"},
+    {"label": "Generative AI Engineer Associate", "value": "genai"},
 ]
 PASS_PCT = 70.0
-EXAM_DEFAULTS = {"associate": 45, "professional": 60}
+EXAM_DEFAULTS = {"associate": 45, "professional": 60, "genai": 45}
 
 # ------------------------------------------------------------------ spark
 _spark = None
@@ -150,7 +152,11 @@ button:hover { filter:brightness(.96); }
 .q-text { font-size:17px; font-weight:600; margin:10px 0 14px; }
 .nav-btn { min-width:38px; padding:6px 8px; background:#eef1f5; }
 .nav-btn.answered { background:#1a73ba; color:#fff; }
+.nav-btn.correct { background:#e6f4ea; color:#1e7e34; }
+.nav-btn.wrong { background:#fee4e2; color:#b42318; }
 .nav-btn.current { outline:3px solid #ffb5aa; }
+.opt-correct { color:#1e7e34; font-weight:600; }
+.opt-wrong { color:#b42318; font-weight:600; }
 .q-grid { display:flex; flex-wrap:wrap; gap:6px; margin-top:14px; }
 table.domains { border-collapse:collapse; width:100%; margin-top:8px; }
 table.domains th, table.domains td { padding:8px 10px; text-align:left; border-bottom:1px solid #e3e8ef; font-size:14px; }
@@ -194,12 +200,20 @@ button:hover { transform:translateY(-1px); box-shadow:0 3px 10px rgba(16,24,40,.
 .tab-item { padding:10px 18px; border-radius:9px; font-weight:600; font-size:14.5px; color:#667085; cursor:pointer; transition:all .15s ease; user-select:none; }
 .tab-item:hover { color:#15243b; background:#eef2f8; }
 .tab-item--selected { background:linear-gradient(120deg,#1a73ba,#28344a); color:#fff; box-shadow:0 2px 8px rgba(26,115,186,.35); }
+.subtabbar { display:flex; gap:4px; margin:2px 0 20px; padding:5px; background:#f4f7fb; border:1px solid #e3e8ef; border-radius:11px; flex-wrap:wrap; }
+.subtab-item { padding:7px 14px; border-radius:8px; font-weight:600; font-size:13.5px; color:#667085; cursor:pointer; transition:all .15s ease; user-select:none; }
+.subtab-item:hover { color:#15243b; background:#e8eef6; }
+.subtab-item--selected { background:linear-gradient(120deg,#ff3621,#c9182a); color:#fff; box-shadow:0 2px 8px rgba(255,54,33,.3); }
 
 /* ---------------- exam view polish ---------------- */
 .q-text { font-size:17px; font-weight:600; margin:12px 0 16px; line-height:1.65; }
 .nav-btn { min-width:38px; padding:6px 8px; background:#eef1f5; border-radius:9px; font-size:13px; }
 .nav-btn.answered { background:#1a73ba; color:#fff; }
+.nav-btn.correct { background:#e6f4ea; color:#1e7e34; }
+.nav-btn.wrong { background:#fee4e2; color:#b42318; }
 .nav-btn.current { outline:3px solid #ffb5aa; box-shadow:0 0 0 4px rgba(255,181,170,.35); }
+.opt-correct { color:#1e7e34; font-weight:600; }
+.opt-wrong { color:#b42318; font-weight:600; }
 .timer { font-size:26px; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:.5px; }
 .timer.paused { opacity:.6; }
 table.domains th { background:#eef2f8; font-weight:700; }
@@ -348,6 +362,47 @@ CONCEPTS = {
 * Query profile for plans and stage timings; reading `EXPLAIN` output
 * Declarative Automation Bundle targets: same bundle, per-environment values, `bundle deploy --target prod`
 
+#### Data Modelling (6%)
+* Medallion architecture: bronze (raw, immutable) → silver (cleansed, conformed) → gold (consumption-ready business models)
+* Dimensional modelling: star schemas — a fact table of measures surrounded by dimension tables, denormalized on purpose
+* Slowly changing dimensions: SCD Type 1 (overwrite in place) vs Type 2 (close the old row, insert a new one) — typically a MERGE
+
+""",
+    "genai": """### Orient — learning concepts by exam section (Generative AI Engineer)
+
+#### Design Applications (14%)
+* Choose the right pattern for the use case: prompt engineering vs RAG vs fine-tuning vs agent
+* LLM fundamentals for design: tokens, context windows, temperature, embeddings, hallucination, grounding
+* Prompt roles (system / user / developer); the RAG pipeline order and chunking trade-offs
+* No-code lanes: Knowledge Assistant for RAG Q&A, AI Extract / AI Classify for document tasks
+
+#### Data Preparation (14%)
+* Text extraction and chunking strategies; one embedding model for both corpus and queries
+* Mosaic AI Vector Search: endpoints, Delta-sync vs direct vector indexes, continuous vs triggered sync
+* Preparing training and evaluation data: chat format, labeled examples, preference pairs, synthetic generation
+* AI functions in SQL (`ai_query`) for labeling and enrichment at scale
+
+#### Application Development (30%)
+* Code-first agents with the Mosaic AI Agent Framework (LangChain / LangGraph)
+* Agent tools: Unity Catalog functions, model serving endpoints, parameterized SQL, Genie spaces
+* The driver (planner) LLM; structured outputs for downstream consumers
+* MLflow tracing and the review app for debugging agent steps
+
+#### Assembling and Deploying Apps (22%)
+* Model Serving endpoints: foundation, external, custom, and agent models; pay-per-token vs provisioned throughput
+* Deploying an agent from Agent Builder or the review app to a serving endpoint
+* Calling deployed apps: REST APIs and integration into downstream systems
+
+#### Governance (8%)
+* Unity Catalog governance for models, functions, agents, and vector indexes
+* Mosaic AI Gateway: rate limits, routing, guardrails, usage tracking, PII handling
+* External-model API keys in secret scopes — never in notebooks
+
+#### Evaluation and Monitoring (12%)
+* Evaluation sets: requests, expected responses, expected facts, and guidelines
+* Deterministic metrics (retrieval precision / recall) vs LLM-as-judge (correctness, groundedness)
+* Comparing candidates in MLflow; monitoring quality and usage in production
+
 """,
 }
 
@@ -369,14 +424,31 @@ Any task you can't complete fluently is your next study target.""",
 
 1. Build a pipeline with expectations (`expect` + `expect_or_drop`) and inspect the metrics — *Data Transformation, Cleansing, and Quality*
 2. Create one streaming table and one materialized view in the same pipeline — *Data Ingestion & Acquisition*
-3. Run a streaming aggregation with a watermark on rate data — *Developing Code using Python and SQL*
-4. Backfill incrementally with `trigger(availableNow=True)` and a durable checkpoint — *Developing Code using Python and SQL*
+3. Run a streaming aggregation with a watermark on rate data — *Developing Code for Data Processing using Python and SQL*
+4. Backfill incrementally with `trigger(availableNow=True)` and a durable checkpoint — *Developing Code for Data Processing using Python and SQL*
 5. Read changes with `table_changes()` after an UPDATE — *Data Ingestion & Acquisition*
 6. Apply a row filter and a column mask using `is_account_group_member` — *Ensuring Data Security and Compliance*
 7. Create a table with liquid clustering + deletion vectors and compare MERGE cost — *Cost & Performance Optimisation*
 8. Initialize and deploy a bundle with `--target dev` — *Debugging and Deploying*
 9. Compare a shuffle join vs a broadcast join plan with `explain()` — *Cost & Performance Optimisation*
 10. Share a table with an internal recipient via Delta Sharing — *Data Sharing and Federation*
+11. Build a star-schema gold table and implement an SCD Type 2 MERGE on a dimension — *Data Modelling*
+
+Any task you can't complete fluently is your next study target.""",
+    "genai": """Build every item below in your workspace (Free Edition or a free trial is enough; each task takes under 30 minutes):
+
+1. Sketch the pattern choice (prompt vs RAG vs fine-tune vs agent) for three of your own use cases — *Design Applications*
+2. Prototype the same prompt on two models in the AI Playground with temperature changes — *Design Applications*
+3. Chunk a PDF set into a volume and generate embeddings for Vector Search — *Data Preparation*
+4. Create a Vector Search endpoint and a Delta-sync index; run a similarity query with a metadata filter — *Data Preparation*
+5. Write a code-first agent with the Mosaic AI Agent Framework and a UC function tool — *Application Development*
+6. Force a structured JSON output and inspect the agent's MLflow trace in the review app — *Application Development*
+7. Wire a Genie space or parameterized SQL tool so answers match official metric definitions — *Application Development*
+8. Deploy an agent from the review app to a Model Serving endpoint and call it over REST — *Assembling and Deploying Apps*
+9. Compare foundation-model vs custom-endpoint cost models for the same workload — *Assembling and Deploying Apps*
+10. Register the agent in Unity Catalog and grant a group access to it — *Governance*
+11. Route calls through AI Gateway with a rate limit and guardrails — *Governance*
+12. Build an evaluation set with expected facts and run LLM-as-judge metrics; compare two versions — *Evaluation and Monitoring*
 
 Any task you can't complete fluently is your next study target.""",
 }
@@ -2003,7 +2075,1151 @@ q.lastProgress   # batch duration, inputRowsPerSecond, stateOperators — the tr
 ✅ **Read the streaming progress metrics (input vs processed rows, batch duration, state size) — or the pipeline event log — to see what it's actually doing.** Traps: "restart and watch" (no evidence), "delete the checkpoint" (reprocesses and duplicates), "increase the trigger rate" (masks the symptom).""",
         },
     ],
+    (
+        "genai",
+        "Generative AI Concepts (25%)",
+    ): [
+        {
+            "title": "Concept 1 — How an LLM actually works: predicting the next token",
+            "section": "Generative AI Concepts (25%)",
+            "body": """**Why it matters for the exam:** An LLM is not a database you query — it's a next-token predictor. It reads your prompt as a sequence of **tokens** (word fragments), and generates a continuation, one token at a time, each time picking from a probability distribution. Two settings control that picking: **temperature** — how adventurous the choices are (0 = nearly deterministic, same prompt ≈ same answer; high = creative/varied), and the **context window** — how many tokens of prompt + history the model can "see" at once; exceed it and the earliest content falls out of scope. Exam questions describe a behavior ("answers vary wildly at temperature 1.0", "the model forgot the first instruction") and expect you to name the cause (temperature, context window).
+
+**Worked example (scenario)**
+```text
+Prompt: "Summarize this contract in 3 bullets."
+Temperature 0 → same 3 bullets every run (reliable pipelines)
+Temperature 0.8+ → different phrasing/runs (creative writing)
+Long chat → "the model ignored my first instruction" = context window overflow
+```
+
+**How the exam asks it**
+> A production agent must give stable, repeatable answers. Which setting guarantees that?
+
+✅ **Low temperature (≈0) — near-deterministic token choice; and keep prompts within the context window so nothing "falls out".** Traps: "increase the context window so answers stabilize" (unrelated), "rerun and majority-vote" (wasteful workaround), "temperature 1.0 with a stronger model" (still varies).""",
+        },
+        {
+            "title": "Concept 2 — Hallucination and grounding: why RAG exists",
+            "section": "Generative AI Concepts (25%)",
+            "body": """**Why it matters for the exam:** An LLM always produces *fluent* text — even when it has no idea what the truth is. A confident, invented answer is a **hallucination**, and it happens because the model only knows what it saw during training, not your private data. The cure is **grounding**: give the model the relevant facts in the prompt and instruct it to answer only from them. That's the whole idea of **RAG (retrieval-augmented generation)** — retrieve relevant documents, put them in the context, generate the answer from them. Know the distinction: fine-tuning teaches style/domain language; RAG supplies facts. Fresh data → RAG, not fine-tuning.
+
+**Worked example (scenario)**
+```text
+RAG flow: user asks → search docs for relevant chunks →
+prompt = "Answer ONLY from the provided context: [chunks]" → grounded answer.
+No retrieval: model invents a plausible policy number = hallucination.
+```
+
+**How the exam asks it**
+> A support bot keeps inventing refund policies. What fixes it?
+
+✅ **Ground the answers with RAG — retrieve the real policy text and instruct the model to answer only from it.** Traps: "fine-tune on policy documents" (teaches language, not facts — goes stale), "lower the temperature" (fluent lies stay fluent), "add a disclaimer" (hides the problem).""",
+        },
+        {
+            "title": "Concept 3 — Embeddings: meaning as coordinates",
+            "section": "Generative AI Concepts (25%)",
+            "body": """**Why it matters for the exam:** An **embedding model** converts any piece of text into a long list of numbers (a vector) with a magical property: texts with similar *meaning* end up close together in that number-space — even when they share no words. "How do I reset my password?" sits near "password recovery steps". This is what makes semantic search possible: instead of matching keywords, you match *meaning* by comparing vectors. This concept powers Vector Search, RAG retrieval, and similarity recommendations — the exam asks you to recognize when embeddings are the tool.
+
+**Worked example (scenario)**
+```text
+"The battery lasts ten hours"  → [0.12, -0.53, 0.88, ...]
+"Battery life is excellent"   → nearby vector  (similar meaning)
+"The screen is bright"        → far vector     (different topic)
+Search = find stored vectors nearest the question's vector.
+```
+
+**How the exam asks it**
+> Users search "expense reimbursement" but the policy is titled "employee cost claims". Keyword search finds nothing. What enables the match?
+
+✅ **Embeddings — semantic similarity search matches meaning, not words.** Traps: "a keyword index with synonyms" (manual, brittle), "ask the LLM to guess" (hallucination), "fine-tuning" (different purpose).""",
+        },
+        {
+            "title": "Concept 4 — Chunking: how you cut documents decides what you find",
+            "section": "Generative AI Concepts (25%)",
+            "body": """**Why it matters for the exam:** RAG can only retrieve what a retriever can *see*, and it sees **chunks** — the pieces you split documents into. Split too small: each chunk loses context, the retriever returns fragments that don't answer anything. Split too big: each chunk buries the answer in noise and the context window fills with filler. Good defaults: chunk by structure (headings, sections, paragraphs) with some overlap, so no idea gets cut in half. The exam frames it as a symptom — "retrieved chunks lack context" (too small) or "chunks exceed the context budget" (too big).
+
+**Worked example (scenario)**
+```text
+A 40-page policy → split at each section heading,
+chunks of ~400-600 tokens with 50-100 tokens overlap.
+A table split mid-row = unretrievable; keep tables whole.
+```
+
+**How the exam asks it**
+> Retrieval returns text that contains the answer but the LLM says it can't find it. Why?
+
+✅ **Chunking problem — likely chunks are too small or split mid-idea, so the retrieved chunk lacks the needed context; re-chunk with structure + overlap.** Traps: "raise the temperature" (unrelated), "a bigger model" (doesn't fix retrieval), "index the raw file whole" (one giant chunk = noise).""",
+        },
+    ],
+    (
+        "genai",
+        "The Databricks AI Platform (10%)",
+    ): [
+        {
+            "title": "Concept 1 — Model Serving endpoints: the three kinds of models",
+            "section": "The Databricks AI Platform (10%)",
+            "body": """**Why it matters for the exam:** Everything on Databricks AI is served through a **Model Serving endpoint** — but exams test what's *behind* it. Three flavors: **foundation models** (Databricks-hosted — pay per token, no infrastructure), **external models** (OpenAI, Anthropic, etc. — via gateway, keys stored for you), **custom models** (your own, from MLflow — provisioned compute with autoscaling, all-inclusive hourly cost). Cost model differs: token-based vs compute-based — a classic exam pairing. And in SQL, **`ai_query`** sends table data through any of these endpoints from a plain SELECT — AI functions without leaving the warehouse.
+
+**Worked example (scenario)**
+```sql
+-- sentiment over a table column via a serving endpoint
+SELECT ai_query('databricks-meta-llama-3-1-8b', review_text,
+                 returnType => 'BOOLEAN') AS positive
+FROM product_reviews;
+```
+
+**How the exam asks it**
+> Score 10M review rows with an LLM from SQL — what's the mechanism?
+
+✅ **ai_query against a Model Serving endpoint — batch LLM calls straight from SQL.** Traps: "export to pandas and loop" (no scale), "copy reviews into the chat UI" (manual), "build a Spark UDF that calls a laptop" (no).""",
+        },
+        {
+            "title": "Concept 2 — AI Playground and Agent Builder: the no-code ladder",
+            "section": "The Databricks AI Platform (10%)",
+            "body": """**Why it matters for the exam:** Databricks gives you a ladder from no-code to full-code. The **AI Playground** — chat with foundation models, try prompts and parameters, compare models side by side. **Agent Builder / Mosaic AI Agent Studio** — build a full RAG chatbot or agent visually: pick a foundation model, attach knowledge sources (volumes, tables, sites), add tools and index them, then chat, debug, and eventually **deploy** it as a serving endpoint. The exam wants you to know where each tool sits: prototype a prompt → playground; build a grounded assistant without writing code → Agent Builder; full custom logic in Python → the Agent Framework.
+
+**Worked example (scenario)**
+```text
+Playground → "which model handles summarization best?" (compare + tune)
+Agent Builder → grounded HR-policy Q&A bot over a UC volume of PDFs,
+                no code, deploy → endpoint 'hr-assistant'
+```
+
+**How the exam asks it**
+> An analyst needs a Q&A bot over 50 policy PDFs with zero coding.
+
+✅ **Agent Builder (Mosaic AI Agent Studio) — attach the volume as knowledge, deploy the assistant.** Traps: "write a LangChain app" (code — unnecessary), "use the playground" (chat only, not deployable, no attached knowledge at scale), "fine-tune a model on the PDFs" (wrong tool).""",
+        },
+    ],
+    (
+        "genai",
+        "Mosaic AI Vector Search (15%)",
+    ): [
+        {
+            "title": "Concept 1 — Vector Search endpoints and the two index types",
+            "section": "Mosaic AI Vector Search (15%)",
+            "body": """**Why it matters for the exam:** Semantic search needs two pieces: a **Vector Search endpoint** (the compute that runs embeddings + similarity search) and, on top of it, an **index**. Two index types, one exam-favorite distinction: a **Delta table sync index** — pointed at a source Delta table, it *automatically stays in sync* as the table changes (continuous or triggered sync), embeddings computed for you; best when your corpus is a table that updates. A **direct vector index** — you supply vectors and metadata yourself (e.g., from your own embedding model); best for full control. Symptom language: "index is stale" → sync mode/triggered, or manual index without sync.
+
+**Worked example (scenario)**
+```sql
+CREATE VECTOR INDEX catalog.schema.docs_idx
+ENDPOINT catalog.schema.vs_endpoint
+AS SELECT id, text FROM catalog.schema.docs;  -- Delta-synced index
+-- table changes → index refreshes automatically (continuous sync)
+```
+
+**How the exam asks it**
+> Search results must always reflect the latest rows in the documents table — which index setup?
+
+✅ **A Delta table sync index — automatic sync (continuous or triggered) keeps it current.** Traps: "a direct vector index reloaded nightly by a job" (manual, goes stale), "query the Delta table directly with LIKE" (not semantic), "recreate the index on a schedule" (wasteful).""",
+        },
+        {
+            "title": "Concept 2 — Hybrid search and filters: precision on top of meaning",
+            "section": "Mosaic AI Vector Search (15%)",
+            "body": """**Why it matters for the exam:** Pure vector search finds *meaning* but can miss exact terms (product codes, error strings). **Hybrid search** combines keyword (BM25) and vector similarity — you get both the exact match and the meaning match. And because search returns *candidates*, you can constrain them with **metadata filters** (only 2025 documents, only this product line) — filtering happens inside the index, so results are both relevant AND compliant. Know the knobs: `num_results` (how many chunks back), similarity threshold, filters, hybrid on/off.
+
+**Worked example (scenario)**
+```python
+results = vs_index.similarity_search(
+    query_text="error 429 rate limit billing",
+    columns=["id", "text"],
+    num_results=5,
+    filters={"year": {">": 2024}, "product": "serving"},  # pre-filter
+)
+```
+
+**How the exam asks it**
+> Users complain exact error codes are never found, though related docs are. Fix?
+
+✅ **Enable hybrid search — keyword matching catches exact codes while vectors carry the semantic matches.** Traps: "more results (num_results=100)" (noise, not precision), "retrain the embedding model" (wrong lever), "remove filters" (loosens governance).""",
+        },
+        {
+            "title": "Concept 3 — What the embedding pipeline does for you",
+            "section": "Mosaic AI Vector Search (15%)",
+            "body": """**Why it matters for the exam:** A Delta-sync index doesn't just copy rows — a managed **embedding pipeline** computes the embeddings for you (with a chosen embedding model) and keeps them updated on sync. The practical consequences the exam tests: you do NOT run your own embedding job for a synced index (the pipeline does it); you DO choose the embedding model (the same query and corpus must use the same model — mixed models produce meaningless distances); and sync modes are continuous (near-real-time, higher cost) vs triggered (refresh on demand). Symptom: "query embeddings were made with model A, corpus with model B, results are garbage" — that's why.
+
+**Worked example (scenario)**
+```text
+Corpus embedded with bge-large   → query embedded with bge-large  ✓
+Corpus bge-large, query MiniLM   → vectors live in different spaces, similarity meaningless ✗
+Switch embedding model           → re-embed the whole corpus (rebuild index)
+```
+
+**How the exam asks it**
+> A synced index returns nonsense results after an app switched its query-side embedding model. Why?
+
+✅ **Query and corpus embeddings must come from the same embedding model — mismatched models break similarity; re-embed consistently.** Traps: "increase num_results" (garbage × 5), "enable hybrid search" (band-aid), "lower the temperature" (unrelated).""",
+        },
+    ],
+    (
+        "genai",
+        "Mosaic AI Agent Framework (20%)",
+    ): [
+        {
+            "title": "Concept 1 — Agents and tools: planner hands out the work",
+            "section": "Mosaic AI Agent Framework (20%)",
+            "body": """**Why it matters for the exam:** A plain LLM can only answer from what's in the prompt. An **agent** is an LLM put in a loop: it reasons, calls **tools** (functions you gave it), reads results, and repeats until it can answer. The LLM acts as the *driver* — the planner deciding what to do next — and the tools are the hands: a UC function, a serving endpoint, a vector search, a parameterized SQL query, a Genie space. On Databricks the exam's core pattern: give the agent **governed** tools (Unity Catalog functions) so it can act on data with real permissions instead of guessing. Symptom language: "the agent invents a refund status" → it lacked a tool, so it hallucinated one.
+
+**Worked example (scenario)**
+```text
+User: "What's my order #4471 status?"
+Driver LLM: calls tool get_order_status(order_id=4471)   # UC function
+Tool returns: shipped 2026-11-20
+Driver LLM: answers from the tool's real output — grounded, no guess.
+```
+
+**How the exam asks it**
+> A chatbot must check live order data instead of guessing. What completes the agent?
+
+✅ **Attach a tool — e.g., a Unity Catalog function that queries the order table — so the driver LLM calls it and answers from real results.** Traps: "fine-tune on order data" (facts go stale, no live lookup), "paste the whole table in the prompt" (context window + freshness), "increase temperature" (worse).""",
+        },
+        {
+            "title": "Concept 2 — Agent Builder vs code-first: choosing your lane",
+            "section": "Mosaic AI Agent Framework (20%)",
+            "body": """**Why it matters for the exam:** Databricks offers two lanes for the same destination. **Agent Builder (no-code/low-code)** — assemble a RAG assistant or agent in the UI: pick a model, add knowledge (volumes, URLs, tables), attach tools, test in the built-in chat, deploy when ready. **Code-first (Mosaic AI Agent Framework, LangChain/LangGraph)** — write the agent in Python notebooks with full control over prompts, logic, and loops. The exam tests the boundary: quick grounded Q&A, no engineers → Agent Builder; custom multi-step logic, custom tool orchestration, custom evaluation pipelines → code-first. Both end the same way: **deploy as a Model Serving endpoint**.
+
+**Worked example (scenario)**
+```text
+HR-policy Q&A over PDFs, team of analysts      → Agent Builder, deploy UI
+Complex multi-tool insurance-claims agent,
+custom guardrails + eval harness in CI         → code-first agent framework
+```
+
+**How the exam asks it**
+> Which approach for a no-code team, and which for custom agent logic?
+
+✅ **Agent Builder for the no-code grounded assistant; code-first Agent Framework (LangChain/LangGraph in notebooks) for custom logic.** Traps: "LangChain for everyone" (unnecessary code for simple RAG), "the playground deploys agents" (it doesn't — it's for prompts), "AI Gateway builds agents" (different product — gateway governs traffic).""",
+        },
+        {
+            "title": "Concept 3 — Structured outputs and Genie spaces as tools",
+            "section": "Mosaic AI Agent Framework (20%)",
+            "body": """**Why it matters for the exam:** Two details that show up as scenario twists. **Structured outputs**: you can force the model to answer in a schema (valid JSON / typed fields) instead of prose — essential when a program consumes the output; validate against the schema, reject-and-retry on violations. **Genie spaces as tools**: an agent can call an entire *Genie space* (a curated natural-language interface over trusted data) as one tool — the space does governed, curated SQL on its certified tables, the agent gets clean answers. That's the "reuse the governed semantic layer instead of raw table access" pattern.
+
+**Worked example (scenario)**
+```text
+Agent step: extract_claim(fields) → expects
+{ "claim_id": "int", "amount": "float", "deny": "bool" }
+Model returns prose → schema validation fails → retry with the schema restated.
+Sales agent → tool: genie_space('revenue_qa') → governed answer from certified metrics.
+```
+
+**How the exam asks it**
+> A downstream system consumes the agent's reply as JSON; and the agent must answer sales numbers the way the finance Genie space defines them.
+
+✅ **Structured (schema-validated) outputs for the JSON consumer; attach the Genie space as a tool for governed metrics.** Traps: "ask politely for JSON" (unvalidated — breaks), "grant the agent raw table access" (ungoverned, reinventing Genie), "fine-tune for format" (overkill vs schema enforcement).""",
+        },
+        {
+            "title": "Concept 4 — The review app and debugging agent steps",
+            "section": "Mosaic AI Agent Framework (20%)",
+            "body": """**Why it matters for the exam:** When an agent answers badly, the fix starts with *seeing* what it did. The **review app** (and playground / MLflow traces) shows every step of a run: the exact prompts sent, the tools called with which arguments, what each tool returned, and the final answer. You debug agents like you debug code — step by step — not by guessing at the prompt. Common findings: the retrieval step returned bad chunks (fix chunking/index), the tool got wrong arguments (fix the tool description), the driver skipped a tool (prompt/design).
+
+**Worked example (scenario)**
+```text
+Bad answer → open the trace:
+ step 1 retrieval: returned 3 irrelevant chunks   ← fix: chunking / filters
+ step 2 driver: never called the pricing tool      ← fix: tool description
+ step 3 answer: invented pricing                   ← hallucination from 1+2
+```
+
+**How the exam asks it**
+> An agent gives wrong answers. Where do you look first?
+
+✅ **The run's trace / review app — inspect each step (retrieval, tool calls, prompts) to find the failing stage before changing anything.** Traps: "rewrite the system prompt blindly" (guessing), "swap the foundation model" (masks the real step), "add more documents" (may worsen retrieval noise).""",
+        },
+    ],
+    (
+        "genai",
+        "Mosaic AI Agent Evaluation (10%)",
+    ): [
+        {
+            "title": "Concept 1 — Evaluation sets: the exam your agent must pass",
+            "section": "Mosaic AI Agent Evaluation (10%)",
+            "body": """**Why it matters for the exam:** You can't improve an agent you don't measure. An **evaluation set** is a table of test cases — each with a request, the *expected response* (or *expected facts* that any good answer must contain), and optional **guidelines** the answer should follow ("cite the policy", "no medical advice"). Run the agent over the set, compare its answers to the expectations, get scores. This is how you prove a prompt/model change *helped* rather than guessing. Change one thing at a time, re-run the eval set, compare — that's the scientific loop the exam describes.
+
+**Worked example (scenario)**
+```text
+Evaluation set rows:
+ request: "What's the maternity leave policy?"
+ expected_facts: ["26 weeks", "applies after 1 year"]
+ guideline: "cite the policy section"
+→ agent's answer scored against facts + guideline; before/after model swap compared on the SAME set.
+```
+
+**How the exam asks it**
+> Two foundation models are candidates for the agent; choose objectively.
+
+✅ **Run both against the same evaluation set and compare scores — identical requests, expected facts, and guidelines.** Traps: "ask the team which feels better" (vibes), "chat with each for an hour" (anecdotal), "pick the cheaper one" (no quality signal).""",
+        },
+        {
+            "title": "Concept 2 — AI judges and deterministic metrics",
+            "section": "Mosaic AI Agent Evaluation (10%)",
+            "body": """**Why it matters for the exam:** Two kinds of metrics, and the exam expects you to know which is which. **Deterministic metrics** are computed exactly, no LLM opinion: did retrieval return the expected documents (retrieval precision/recall), did the answer contain the required fact, latency, cost. **LLM-as-judge** metrics use a model to grade qualities a string-match can't: *correctness* (is the answer right, compared to ground truth), *groundedness* (is every claim supported by the retrieved context). Judges are validated models with rubrics; they're good but graders, not oracles — pair them with deterministic checks. Symptom: "the answer is factually right but cites nothing from the context" → groundedness failed.
+
+**Worked example (scenario)**
+```text
+Deterministic: expected doc in top-5 retrieved? YES → retrieval precision 1.0
+LLM judge:    "Is the answer correct vs the expected response?" → 4/5
+LLM judge:    "Is every claim supported by the provided chunks?" → 1/5 (invented citation)
+```
+
+**How the exam asks it**
+> Verify both that answers are correct AND fully based on retrieved context — which metrics?
+
+✅ **Correctness (LLM judge vs expected response) plus groundedness (judge checks claims against retrieved context) — with deterministic retrieval metrics alongside.** Traps: "exact string match on the answer" (LLMs never match verbatim), "latency only" (not quality), "human review of every answer" (doesn't scale — judges exist for this).""",
+        },
+    ],
+    (
+        "genai",
+        "Fine-tuning and Custom Models (10%)",
+    ): [
+        {
+            "title": "Concept 1 — The fine-tuning approaches and when to use them",
+            "section": "Fine-tuning and Custom Models (10%)",
+            "body": """**Why it matters for the exam:** Fine-tuning takes a pretrained model and continues training on *your* data. Know the three flavors: **continued pretraining** — feed domain text (medical journals, legal contracts) so the model speaks your language; **supervised fine-tuning** — input/output pairs so the model learns your *task and format*; **preference optimization (DPO)** — chosen vs rejected pairs so the model learns your *taste* (tone, safety). The exam's golden rule: fine-tuning teaches **behavior and style** — facts still belong to RAG. "Model must always answer in our XML format" → fine-tune. "Model must know this year's policy" → RAG.
+
+**Worked example (scenario)**
+```text
+Domain vocabulary (clinical notes)      → continued pretraining
+"Always reply as strict JSON schema X"  → supervised fine-tuning
+"Prefer concise, cautious answers"      → preference optimization (DPO)
+"Know the 2026 refund policy"          → RAG (fine-tuning can't stay fresh)
+```
+
+**How the exam asks it**
+> The model must always emit the company's strict output format and use internal jargon. Which technique?
+
+✅ **Supervised fine-tuning on input/output examples (plus continued pretraining for the jargon) — format and style are learned behavior.** Traps: "RAG with format examples in the prompt" (helps, brittle — not guaranteed), "higher temperature" (opposite), "a bigger foundation model" (still won't be consistent).""",
+        },
+        {
+            "title": "Concept 2 — Fine-tuning workflow: data → run → register → serve",
+            "section": "Fine-tuning and Custom Models (10%)",
+            "body": """**Why it matters for the exam:** The lifecycle has four steps, each a potential exam detail. **Data prep** — training data lives in UC tables/volumes (the exam likes that data stays governed). **Training run** — launched from the UI or API, tracked in MLflow with its params and metrics; monitor the loss curve, not vibes. **Register** — the finished model goes into Unity Catalog (versioned, permissioned like any asset). **Serve** — deploy as a custom-model endpoint with autoscaling. And the guardrail: always evaluate the fine-tuned model against the base model on the same eval set — a fine-tune that scores worse is a failed experiment, not progress.
+
+**Worked example (scenario)**
+```text
+training_data in catalog.schema.volume → run finetune_claims_v2 (MLflow)
+loss plateaus → register model 'claims-model' v2 in UC
+→ deploy endpoint claims-model-v2 → evaluate vs base on eval set BEFORE rollout
+```
+
+**How the exam asks it**
+> After a fine-tune completes, what must happen before users get the new model?
+
+✅ **Register it in UC, deploy to an endpoint, and evaluate it against the current model on the same evaluation set.** Traps: "deploy immediately — newer is better" (unproven), "keep the weights on the engineer's laptop" (ungoverned), "compare on new test questions each time" (unfair comparison — same eval set).""",
+        },
+    ],
+    (
+        "genai",
+        "AI Governance and Deployment (10%)",
+    ): [
+        {
+            "title": "Concept 1 — Mosaic AI Gateway: traffic control for AI",
+            "section": "AI Governance and Deployment (10%)",
+            "body": """**Why it matters for the exam:** The **AI Gateway** sits between your apps and any model (Databricks-hosted, external, custom) and controls the traffic: **rate limits** (cap requests/tokens per user or per minute — protect budgets from runaway loops), **routing** (send requests to model destinations, split or fall back when one fails), **guardrails** (safety/PII filtering on inputs and outputs), and **usage tracking** (every call logged for cost and audit). The exam's story shape: an app burns tokens because a retry loop loops forever → rate limit fixes it; two teams fight over one external model's quota → route/limit per team.
+
+**Worked example (scenario)**
+```text
+Config: rate limit 20 requests/min per principal
+       + fallback to a smaller model on 429s
+       + PII guardrail on inputs
+       → one runaway app can't melt the budget; failures degrade, not die.
+```
+
+**How the exam asks it**
+> A buggy agent entered an infinite loop and spent the day calling the LLM. What prevents a repeat?
+
+✅ **AI Gateway rate limits — request/token caps per principal stop runaway consumption.** Traps: "fix the bug" (necessary but not a control), "rotate the API key" (doesn't limit), "ask the provider for a refund" (not engineering).""",
+        },
+        {
+            "title": "Concept 2 — Governing AI assets: everything is a UC object",
+            "section": "AI Governance and Deployment (10%)",
+            "body": """**Why it matters for the exam:** The governance move to remember: on Databricks, AI assets are **Unity Catalog objects** — models are registered in UC, agents can be UC functions, knowledge lives in UC tables and volumes, endpoints have owners and permissions. Consequences the exam tests: access follows UC grants (a team that can't SELECT the source table can't have an agent leak it — tools run with the *user's* permissions, not god-mode); secrets (API keys for external models) go in **secret scopes**, never in code or notebooks; and lineage/audit extend to AI assets like everything else.
+
+**Worked example (scenario)**
+```text
+Agent tool = UC function read_claims:
+  analyst has SELECT on claims     → tool returns rows
+  auditor lacks SELECT              → same tool returns an access error
+The agent inherits the caller's permissions — data governance = AI governance.
+```
+
+**How the exam asks it**
+> A user must get agent answers only over data they're allowed to see. What makes that true?
+
+✅ **Tools and agents run under the user's own Unity Catalog permissions — grants govern what the agent can touch.** Traps: "give the agent its own admin credentials" (god-mode — exactly wrong), "mask the answers in the UI" (unbypassable? no), "a prompt asking the agent to behave" (not enforcement).""",
+        },
+        {
+            "title": "Concept 3 — Deploying AI: agents as endpoints, external models, BYO keys",
+            "section": "AI Governance and Deployment (10%)",
+            "body": """**Why it matters for the exam:** Deployment patterns to keep straight. **Agents and assistants deploy to Model Serving endpoints** — the same mechanism as models: versioned, autoscaled, permissioned, called via REST by any app. **External models** (OpenAI, Anthropic, …) are served through Databricks-endpoint-fronting so the workspace keeps audit, rate limits, and guardrails — instead of every notebook calling out with its own key. **BYO keys/providers**: you can point Databricks at your own provider accounts; either way, keys live in **secret scopes** and are referenced by name, never embedded in code. Exam signal: "stop scattering API keys across notebooks" → external model endpoint + secret scope.
+
+**Worked example (scenario)**
+```text
+dbutils.secrets.get('openai', 'api_key') → configured once on a gateway/endpoint
+notebooks call endpoint 'llm-openai' — no keys anywhere in code,
+every call audited, rate-limited, and logged.
+```
+
+**How the exam asks it**
+> External-model API keys are currently pasted into many notebooks. What's the governed fix?
+
+✅ **Serve the external model behind a Databricks endpoint with the key in a secret scope — one governed, audited front door.** Traps: "a shared keys spreadsheet" (no), "hardcode keys as notebook variables" (the problem, restated), "each user registers their own model" (ungoverned sprawl).""",
+        },
+    ],
+    (
+        "professional",
+        "Data Modelling (6%)",
+    ): [
+        {
+            "title": "Concept 1 — Medallion architecture: what lives in each layer",
+            "section": "Data Modelling (6%)",
+            "body": """**Why it matters for the exam:** every pipeline scenario assumes you know where each model belongs. **Bronze** holds raw, immutable data exactly as it landed. **Silver** holds cleansed, deduplicated, conformed entities — one trusted version of each business object. **Gold** holds consumption-ready business models: aggregates, star schemas, and feature tables shaped for dashboards and ML. Data flows bronze → silver → gold, refined at every hop.
+
+**Simple example**
+```python
+# silver: conform + dedup, keep detail
+orders_silver = (orders_bronze
+    .dropDuplicates(["order_id"])
+    .withColumn("order_ts", F.to_timestamp("order_ts")))
+
+# gold: business aggregate shaped for the question
+orders_gold = (orders_silver
+    .groupBy("customer_id", F.date_trunc("month", "order_ts").alias("month"))
+    .agg(F.sum("amount").alias("revenue")))
+```
+
+**How the exam asks it**
+> A revenue dashboard by region and month should read from which layer?
+
+✅ **Gold — consumption-ready aggregates shaped for the business question.** Traps: "bronze, raw data is safest" (nobody reports off raw), "silver, it's already clean" (silver is conformed detail, not aggregates).""",
+        },
+        {
+            "title": "Concept 2 — Star schemas: facts, dimensions, denormalization",
+            "section": "Data Modelling (6%)",
+            "body": """**Why it matters for the exam:** gold-layer reporting models are usually **dimensional**. A **fact table** stores numeric measures of events (order lines, quantities, revenue) plus foreign keys to dimensions. A **dimension table** stores descriptive context (customer, product, date). A **star schema** joins one fact to many dimensions and is deliberately **denormalized** — descriptive attributes are repeated in dimensions instead of being normalized away. Fewer joins mean predictable, fast BI queries; fully normalized ("snowflaked") models save storage but slow dashboards down.
+
+**Simple example**
+```sql
+CREATE TABLE gold.fact_orders (
+  order_id BIGINT, customer_key INT, product_key INT,
+  order_date DATE, quantity INT, revenue DECIMAL(10, 2)
+);
+
+CREATE TABLE gold.dim_customer (
+  customer_key INT, name STRING, region STRING, segment STRING
+);
+```
+
+**How the exam asks it**
+> Why do gold-layer models favor denormalized star schemas over normalized (3NF) models?
+
+✅ **Fewer joins — BI queries over measures plus descriptive attributes stay fast and simple.** Traps: "3NF improves data quality", "normalization saves enough storage to matter" (storage is cheap, joins are not).""",
+        },
+        {
+            "title": "Concept 3 — SCD Type 1 vs Type 2: dimension history",
+            "section": "Data Modelling (6%)",
+            "body": """**Why it matters for the exam:** dimension attributes change, and the exam tests whether history is preserved. **SCD Type 1** overwrites the old value in place — the table stays small but the past is lost. **SCD Type 2** keeps history: close the current row (set `valid_to`) and insert a new row with `valid_from` — reports "as of" a past date stay reproducible. On Databricks both are typically implemented with **MERGE** into the dimension table.
+
+**Simple example**
+```sql
+-- close the old current row when the region changes
+MERGE INTO gold.dim_customer t
+USING updates s
+  ON t.customer_key = s.customer_key AND t.is_current
+WHEN MATCHED AND t.region <> s.region
+  THEN UPDATE SET is_current = false, valid_to = current_date();
+-- the new current row is inserted with is_current = true
+```
+
+**How the exam asks it**
+> Marketing must report customers by the region they were assigned to at order time. Which SCD type is required?
+
+✅ **SCD Type 2 — every change keeps a history row with validity dates.** Traps: "Type 1 with an audit log" (joins won't reconstruct history), "daily full snapshots" (wasteful and hard to join).""",
+        },
+    ],
+    (
+        "genai",
+        "Design Applications (14%)",
+    ): [
+        {
+            "title": "Concept 1 — Choosing the pattern: prompt, RAG, fine-tune, or agent",
+            "section": "Design Applications (14%)",
+            "body": """**Why it matters for the exam:** the first design decision, and a favorite scenario question. Rules of thumb: instructions only → **prompt engineering**; answers must reflect knowledge that **changes often** → **RAG** (retrieval always fetches the current version — no retraining); the model must master **domain language** or emit a **strict output format** → **fine-tuning**; the task needs **multiple steps, tools, or external lookups** → an **agent**.
+
+**Simple example**
+```
+Knowledge changes daily (policies, prices)  → RAG + a synced index
+Needs DB lookups / API calls / branching     → agent with tools
+Company tone or strict JSON format           → fine-tuning (SFT / DPO)
+Just "answer using these rules"              → prompt engineering
+```
+
+**How the exam asks it**
+> Product policies change weekly and answers must always match the latest published version. Which approach fits?
+
+✅ **RAG — retrieval fetches the current policy at question time; fine-tuning freezes knowledge at training time.** Traps: "fine-tune every week" (costly and stale between runs), "a longer system prompt with the policy pasted in" (manual, drifts).""",
+        },
+        {
+            "title": "Concept 2 — Grounding, hallucination, and prompt roles",
+            "section": "Design Applications (14%)",
+            "body": """**Why it matters for the exam:** **hallucination** is a model confidently inventing content (a refund policy that doesn't exist). The standard fix is **grounding**: retrieve the relevant context (RAG) and instruct the model to answer only from it. Prompt **roles** structure the conversation: the **system** prompt carries persistent operating instructions ("You are a support agent; never reveal internal data"), the **user** prompt carries the request. Long conversations that "forget" earlier instructions are hitting the **context window** — compact or truncate history.
+
+**Simple example**
+```python
+messages = [
+    {"role": "system", "content": "You are a support agent. Answer ONLY from the "
+     "retrieved policy context. Cite the section."},
+    {"role": "user", "content": "What is the refund window?"},
+]   # retrieved policy chunks are injected into the context
+```
+
+**How the exam asks it**
+> A chatbot invents a refund policy. Which concept describes this, and what is the standard fix?
+
+✅ **Hallucination — fix it with grounding: retrieve the real policy and constrain answers to that context.** Traps: "raise the temperature" (increases invention), "use a bigger context window" (doesn't add facts).""",
+        },
+    ],
+    (
+        "genai",
+        "Data Preparation (14%)",
+    ): [
+        {
+            "title": "Concept 1 — Chunking and embeddings: retrieval quality is decided here",
+            "section": "Data Preparation (14%)",
+            "body": """**Why it matters for the exam:** if retrieval fails, the LLM never sees the answer. **Chunking**: split too small and the answer's context is severed mid-thought; too large and noise drowns the signal. Fixed-size character splits cut sentences and tables apart — prefer **structure-aware** chunking (sections, paragraphs, table rows). **Embeddings** turn chunks into vectors so semantically similar text lands close together — "expense reimbursement" matches a document titled "Employee cost claims" where keyword search fails. Use **one embedding model** for the corpus and the queries; mixing models produces meaningless results.
+
+**Simple example**
+```python
+# structure-aware: split on headings, not characters
+chunks = [c for section in doc.sections
+          for c in section.split(max_tokens=350, overlap=50)]
+
+# the SAME model embeds the corpus and every future query
+vectors = embedding_model.encode(chunks)
+```
+
+**How the exam asks it**
+> Retrieval returns the chunk containing the answer, but the LLM still says it can't find it. Chunks were split at fixed 50-character boundaries. Most likely fix?
+
+✅ **Re-chunk structure-aware and larger, so sentences and tables stay intact.** Traps: "raise the temperature", "add more documents" (retrieval, not volume, is the problem).""",
+        },
+        {
+            "title": "Concept 2 — Vector Search: index types, sync modes, stale data",
+            "section": "Data Preparation (14%)",
+            "body": """**Why it matters for the exam:** a **Vector Search endpoint** plus an **index** is all a setup needs. Two index types: **Delta Sync** indexes update automatically from a source Delta table — **continuous** sync tracks it near-real-time, **triggered** sync refreshes on schedule or on demand; **direct vector** indexes take vectors you push yourself (any source, you own the lifecycle). The managed embedding pipeline can embed text columns for you. Staleness almost always means the sync mode is wrong for the update cadence.
+
+**Simple example**
+```python
+vs.create_index(
+    name="policy_index",
+    endpoint_name="vs_endpoint",
+    source_table="main.policy.chunks",      # Delta Sync index
+    pipeline_type="CONTINUOUS",             # follows the table
+    primary_key="chunk_id",
+    embedding_source_columns=["text"],       # managed embeddings
+)
+```
+
+**How the exam asks it**
+> A nightly job rebuilds the index over a table that updates hourly; users see stale results. Best fix?
+
+✅ **A Delta-sync index in continuous mode (or syncs triggered per update) so the index tracks the table.** Trap: "rebuild more often manually" — continuous sync exists precisely for this.""",
+        },
+    ],
+    (
+        "genai",
+        "Application Development (30%)",
+    ): [
+        {
+            "title": "Concept 1 — Agents: the driver LLM and its tools",
+            "section": "Application Development (30%)",
+            "body": """**Why it matters for the exam:** what makes an **agent** more than a single LLM call: a **driver (planner) LLM** that loops *plan → tool call → observe → answer*, plus **tools** it can invoke — Unity Catalog functions, model serving endpoints, parameterized SQL, and Genie spaces. An agent with no tool for the data it needs will invent answers (order statuses, for example); wiring the tool completes it. Choose the lane by need: **Agent Builder** for no-code, **code-first Mosaic AI Agent Framework** for custom multi-step logic, custom guardrails, and an evaluation harness in CI.
+
+**Simple example**
+```python
+tools = [
+    uc_tool("main.finance.revenue_by_region"),   # governed UC function
+    genie_tool(space_id="..."),                   # certified Q&A over data
+    endpoint_tool("llm-openai"),                  # a served model
+]
+agent = build_agent(driver_llm, tools, system_prompt)  # plans and calls tools
+```
+
+**How the exam asks it**
+> A support agent invents order statuses; orders live in a table. What completes the agent?
+
+✅ **Add a tool (e.g., a UC function over the orders table) the driver can call, so answers come from real data.** Traps: "a longer system prompt" (still guessing), "fine-tune on order data" (stale instantly).""",
+        },
+        {
+            "title": "Concept 2 — Unity Catalog functions as governed agent tools",
+            "section": "Application Development (30%)",
+            "body": """**Why it matters for the exam:** why attach tools as **Unity Catalog functions** instead of raw code strings: **governed permissions** (a caller without rights to the underlying data is refused — the agent is not a privilege-escalation bypass), **audited** invocations, and **discoverable, reusable** tools shared across agents. A sales agent that must report revenue "exactly as finance defines it" gets a certified UC function or a Genie space — not free-form SQL.
+
+**Simple example**
+```sql
+CREATE OR REPLACE FUNCTION main.finance.revenue_by_region(region STRING)
+RETURNS DECIMAL(18, 2)
+RETURN SELECT SUM(revenue) FROM gold.fact_revenue WHERE region = region;
+-- then: GRANT EXECUTE ON FUNCTION ... TO `sales-team`
+```
+
+**How the exam asks it**
+> A user without SELECT on the claims table asks an agent (whose tool is a UC function over claims) for claim details. What happens?
+
+✅ **Unity Catalog enforces the function's permissions — the call is refused / returns no rows.** Traps: "the agent answers anyway" (that's the ungoverned raw-code case), "the agent's identity bypasses grants" (it doesn't).""",
+        },
+        {
+            "title": "Concept 3 — Structured outputs and MLflow tracing",
+            "section": "Application Development (30%)",
+            "body": """**Why it matters for the exam:** when a downstream system consumes the agent's reply, free text is not safe — **structured outputs** constrain generation to a schema so the JSON shape is guaranteed. When the agent is wrong, don't guess: **MLflow tracing** records every step of every run (driver decisions, tool inputs and outputs), and the **review app** visualizes the traces so you can see exactly which step failed — retrieval, the wrong tool, or the final answer.
+
+**Simple example**
+```python
+from pydantic import BaseModel
+
+class OrderReply(BaseModel):
+    status: str
+    eta_days: int
+
+agent = agent.with_structured_output(OrderReply)   # shape guaranteed
+# every run is traced: inspect the steps in the review app / MLflow
+```
+
+**How the exam asks it**
+> A trace shows retrieval returning irrelevant chunks; the driver then invents an answer. What is the root fix?
+
+✅ **Fix retrieval (chunking, embeddings, filters) — the downstream LLM can only work with what retrieval returns.** Trap: "rewrite the system prompt" — no prompt fixes empty retrieval.""",
+        },
+    ],
+    (
+        "genai",
+        "Assembling and Deploying Apps (22%)",
+    ): [
+        {
+            "title": "Concept 1 — Serving endpoints and their cost models",
+            "section": "Assembling and Deploying Apps (22%)",
+            "body": """**Why it matters for the exam:** endpoint flavors and how they bill. **Foundation-model** and **external-model** endpoints serve pay-per-token and scale with traffic. **Custom-model** endpoints run on **provisioned throughput** — dedicated capacity billed while provisioned, even idle. Match the cost model to the traffic pattern: spiky or low traffic → pay-per-token; steady, high volume or low-latency requirements → provisioned throughput. A custom endpoint's bill staying flat while idle is expected behavior, not a bug.
+
+**Simple example**
+```
+Foundation / external model endpoint → pay-per-token, scales with demand
+Custom model endpoint → provisioned throughput, billed while up
+Agent endpoint → the deployed agent, called like any serving endpoint
+```
+
+**How the exam asks it**
+> Why does a custom-model endpoint cost the same while idle as under load?
+
+✅ **Provisioned throughput reserves dedicated compute for the endpoint — you pay for capacity, not tokens.** Traps: "a billing error", "autoscaling isn't enabled" (that's foundation-model behavior).""",
+        },
+        {
+            "title": "Concept 2 — Deploy: review app to endpoint to REST",
+            "section": "Assembling and Deploying Apps (22%)",
+            "body": """**Why it matters for the exam:** how a finished agent reaches users. Build and debug in the **review app** (or Agent Builder), then **deploy** it — the agent is registered and served behind a **Model Serving endpoint**. External applications integrate by calling the endpoint's **REST API** (`/api/2.0/serving-endpoints/<name>/invocations`) with an auth token. A fine-tuned custom model follows the same last mile: register it, then serve it — registration and deployment must happen before users are switched over.
+
+**Simple example**
+```bash
+curl -X POST "$HOST/api/2.0/serving-endpoints/support-agent/invocations" -H "Authorization: Bearer $TOKEN" -d '{"messages": [{"role": "user", "content": "Where is my order?"}]}'
+```
+
+**How the exam asks it**
+> How does a finished Agent Builder assistant become available to an external web application?
+
+✅ **Deploy it to a Model Serving endpoint and call the endpoint's REST API.** Traps: "share the review-app link" (internal tooling), "export the notebook" (not a service).""",
+        },
+    ],
+    (
+        "genai",
+        "Governance (8%)",
+    ): [
+        {
+            "title": "Concept 1 — Governing AI assets in Unity Catalog",
+            "section": "Governance (8%)",
+            "body": """**Why it matters for the exam:** on Databricks, AI assets are **Unity Catalog** assets — models, functions, agents, and vector indexes each have an owner, grants, and lineage. Granting a group access to an agent means granting the underlying UC objects; the same permission model that protects tables protects AI. Deployed agents are registered (for example with MLflow) in UC so governance follows them to the endpoint.
+
+**Simple example**
+```sql
+GRANT EXECUTE ON FUNCTION main.finance.revenue_by_region TO `support-team`;
+-- and access to the served agent itself is granted the same way
+```
+
+**How the exam asks it**
+> Which system governs access to agent tools, vector indexes, and models on Databricks?
+
+✅ **Unity Catalog — one ownership and grants model across all AI and data assets.** Traps: "the AI Gateway" (it governs traffic, not permissions), "workspace-local ACLs" (pre-UC thinking).""",
+        },
+        {
+            "title": "Concept 2 — Mosaic AI Gateway, guardrails, and secrets",
+            "section": "Governance (8%)",
+            "body": """**Why it matters for the exam:** the **AI Gateway** is the governed front door for model calls: **routing** across providers, **rate limits** (the answer to "a buggy agent looped all day burning tokens"), **usage tracking**, and **guardrails** that filter unsafe input and output and can flag PII. External-model API keys never live in notebooks — they live in **secret scopes** referenced once by the endpoint, so every call is audited and key rotation is a single operation.
+
+**Simple example**
+```
+dbutils.secrets.get('openai', 'api_key') → configured once on the endpoint
+notebooks call endpoint 'llm-openai' — no keys in code, all calls audited
+```
+
+**How the exam asks it**
+> External-model API keys are pasted across many notebooks. What is the governed fix?
+
+✅ **Serve the external model behind a Databricks endpoint with the key in a secret scope — one governed, audited front door.** Traps: "a shared keys spreadsheet", "hardcode keys as variables" (the problem, restated).""",
+        },
+    ],
+    (
+        "genai",
+        "Evaluation and Monitoring (12%)",
+    ): [
+        {
+            "title": "Concept 1 — Evaluation sets: responses, facts, and guidelines",
+            "section": "Evaluation and Monitoring (12%)",
+            "body": """**Why it matters for the exam:** an **evaluation set** is the ruler for agent quality: representative **requests**, plus **expected responses** or **expected facts**, plus **guidelines**. Prefer **expected facts** over exact expected responses — many phrasings are correct; facts pin the content that must appear ("30 days", "unused items"). **Guidelines** tell the judge what "good" means ("cite the policy section", "never mention internal tools").
+
+**Simple example**
+```python
+eval_set = [{
+    "request": "What is the refund window?",
+    "expected_facts": ["30 days", "unused items"],
+    "guidelines": ["Cite the policy section"],
+}]
+```
+
+**How the exam asks it**
+> Why define expected facts instead of one exact expected response?
+
+✅ **Correct answers vary in wording; facts pin the required content without punishing phrasing.** Trap: "exact responses make judges deterministic" (they don't — and they fail every paraphrase).""",
+        },
+        {
+            "title": "Concept 2 — Deterministic metrics vs LLM-as-judge",
+            "section": "Evaluation and Monitoring (12%)",
+            "body": """**Why it matters for the exam:** two metric families. **Deterministic** metrics need no LLM opinion — retrieval precision/recall, latency, token counts — computed straight from trace data. **LLM-as-judge** metrics score qualities a formula can't: **correctness** (is the answer right?) and **groundedness** (does the answer stick to the retrieved context?). A factually correct answer citing details absent from the context fails **groundedness** — the classic judge scenario.
+
+**Simple example**
+```
+deterministic: retrieval precision / recall, latency, cost per request
+judge:         correctness, groundedness, guideline adherence
+```
+
+**How the exam asks it**
+> An answer is factually correct but cites details that are not in the retrieved context. Which judge metric failed?
+
+✅ **Groundedness.** Traps: "correctness" (it was correct), "retrieval recall" (deterministic, and retrieval did return context).""",
+        },
+        {
+            "title": "Concept 3 — Comparing candidates and monitoring production",
+            "section": "Evaluation and Monitoring (12%)",
+            "body": """**Why it matters for the exam:** never pick a model or agent version by vibes. Run both candidates on the **same evaluation set**, then compare judge metrics and deterministic metrics (latency, cost) side by side in **MLflow** — export the runs and the traces to justify the choice. Once live, **monitor** quality drift, usage, and latency so degradations are caught before users report them; re-run the evaluation set on every candidate change.
+
+**Simple example**
+```python
+with mlflow.start_run(run_name="agent-v2"):
+    results = mlflow.evaluate(agent_v2, eval_set, model_type="databricks-agent")
+    # compare with the v1 run: correctness, groundedness, latency, cost
+```
+
+**How the exam asks it**
+> Two foundation models are candidates for an agent. How do you choose objectively?
+
+✅ **Run both on the same evaluation set and compare judge + deterministic metrics in MLflow.** Traps: "pick the newest model", "A/B in production first" (no ground truth).""",
+        },
+    ],
 }
+
+# Professional top-up lessons. These extend the existing sections above
+# via .extend() — adding keys again in the dict literal would shadow the
+# original entries (duplicate dict keys keep only the last one).
+LESSONS[("professional", "Data Ingestion & Acquisition (7%)")].extend([
+        {
+            "title": "Concept 4 — Auto Loader schema evolution: addNewColumns vs rescue",
+            "section": "Data Ingestion & Acquisition (7%)",
+            "body": """**Why it matters for the exam:** incoming files change, and the exam tests which evolution mode fits. `addNewColumns` (the default) merges new columns into the schema automatically. `rescue` additionally routes unexpected columns and type mismatches into `_rescued_data` — nothing is lost, nothing fails. `inferColumnTypes` only controls whether inferred JSON columns get real types or stay strings — it does not handle *new* columns.
+
+**Simple example**
+```python
+spark.readStream.format("cloudFiles")
+    .option("cloudFiles.schemaLocation", chk)
+    .option("cloudFiles.schemaEvolutionMode", "rescue")  # keep surprises in _rescued_data
+    .load("s3://landing/orders/")
+```
+
+**How the exam asks it**
+> Unexpected columns appear occasionally; the pipeline must keep running and never lose data.
+
+✅ **Rescue mode — surprises land in `_rescued_data` instead of failing or being dropped.** Traps: "fail fast so someone reviews the schema" (availability loss), "inferColumnTypes handles new columns" (it handles *types*, not new columns).""",
+        },
+        {
+            "title": "Concept 5 — Idempotent backfills: availableNow triggers and checkpoints",
+            "section": "Data Ingestion & Acquisition (7%)",
+            "body": """**Why it matters for the exam:** batch-style streaming is a favorite cost scenario. `trigger(availableNow=True)` processes everything queued since the last run, then stops — you pay for compute only while there is data. The **checkpoint** is what makes reruns safe: it records which files/offsets are done, so a restarted or nightly-scheduled job never reprocesses anything. That combination is effectively-once into Delta without a 24/7 cluster.
+
+**Simple example**
+```python
+stream = (spark.readStream.format("cloudFiles")
+    .option("cloudFiles.schemaLocation", chk)
+    .load("s3://landing/orders/"))
+(stream.writeStream
+    .option("checkpointLocation", chk)      # resume state lives here
+    .trigger(availableNow=True)              # run to completion, then stop
+    .toTable("silver.orders")
+    .awaitTermination())
+```
+
+**How the exam asks it**
+> Files arrive once per night; the pipeline must load exactly the new files, never duplicates, at the lowest compute cost.
+
+✅ **Auto Loader + `availableNow` trigger + checkpoint, scheduled nightly.** Traps: "COPY INTO with a fresh table" (loses history and duplicate-tracking), "a 24/7 micro-batch with 1-second triggers" (paying all day for nightly data).""",
+        },
+])
+
+LESSONS[("professional", "Data Transformation, Cleansing, and Quality (10%)")].extend([
+        {
+            "title": "Concept 4 — Quarantine bad rows instead of dropping them",
+            "section": "Data Transformation, Cleansing, and Quality (10%)",
+            "body": """**Why it matters for the exam:** expectations come in four behaviors, and quarantine is the professional answer to \"keep bad data but keep going\". `expect` only records metrics, `expect_or_drop` discards bad rows, `expect_or_fail` halts the pipeline, and `expect_or_quarantine` routes failing rows to a separate quarantine dataset for review while valid rows flow on.
+
+**Simple example**
+```python
+@dlt.table("orders_clean")
+@dlt.expect_or_quarantine("valid_amount", "amount > 0")
+@dlt.expect_or_quarantine("has_customer", "customer_id IS NOT NULL")
+def orders_clean():
+    return dlt.read("orders_silver")
+```
+
+**How the exam asks it**
+> Invalid records must be retained for review, but the pipeline must continue processing valid ones.
+
+✅ **`expect_or_quarantine` — bad rows land in a quarantine table, good rows proceed.** Traps: "expect_or_drop with a nightly audit" (rows are gone), "expect with metrics" (records, but ships the bad rows downstream).""",
+        },
+        {
+            "title": "Concept 5 — Silver survivorship: dedupe and latest-wins",
+            "section": "Data Transformation, Cleansing, and Quality (10%)",
+            "body": """**Why it matters for the exam:** silver must hold ONE trusted version of each entity, and the exam tests how you get there. Two patterns: **latest-wins dedup** — rank rows per key by event time with `row_number()` and keep rank 1; and **MERGE upsert** — update the existing row (or close-and-insert for Type 2). `DISTINCT` is not a survivorship rule: it only removes *fully identical* rows, not same-key versions with different values.
+
+**Simple example**
+```python
+from pyspark.sql import functions as F, Window
+w = Window.partitionBy("customer_id").orderBy(F.col("event_ts").desc())
+latest = (updates.withColumn("rn", F.row_number().over(w))
+                 .filter("rn = 1").drop("rn"))
+```
+
+**How the exam asks it**
+> Late-arriving updates must leave exactly one current row per key.
+
+✅ **Window `row_number` ordered by event time (keep rn = 1), or a keyed MERGE.** Traps: "`DISTINCT` on all columns" (same-key different-value rows survive), "truncate and reload daily" (fragile, loses history).""",
+        },
+])
+
+LESSONS[("professional", "Data Sharing and Federation (5%)")].extend([
+        {
+            "title": "Concept 3 — Delta Sharing recipient types: open vs Databricks-to-Databricks",
+            "section": "Data Sharing and Federation (5%)",
+            "body": """**Why it matters for the exam:** who is on the other side decides the recipient type. An **open recipient** is any organization — it authenticates with a **token**, gets a **credential (activation)** file, and can even re-share through a provider. A **Databricks-to-Databricks recipient** lives in another Databricks workspace and authenticates automatically via its own identity — no tokens to manage. In both cases the provider adds tables to a **share**, then grants the share to the recipient; data stays live (no copies) and stays in Delta format.
+
+**Simple example**
+```python
+# provider side
+shares.create(name="partner_share")
+shares.update(name="partner_share", add=[SchemaTable("main", "sales", "orders")])
+recipients.create(name="acme", sharing_code=..., authentication_type="TOKEN")
+```
+
+**How the exam asks it**
+> An external company on its own platform needs selected tables without copies or storage credentials.
+
+✅ **Delta Sharing: share + open (token) recipient.** Traps: "grant them SELECT on the tables" (they are not in your account), "nightly cloud-storage exports" (copies, keys, drift).""",
+        },
+        {
+            "title": "Concept 4 — Share a subset: filtered views, not whole tables",
+            "section": "Data Sharing and Federation (5%)",
+            "body": """**Why it matters for the exam:** a common trap — **row filters and column masks are NOT enforced on shared data**. If a recipient must see only their region, the governed pattern is a **view** with the predicate (`WHERE region = ...`) built on top of the table, and only the **view** (never the base table) added to the share. The recipient queries the view name and gets exactly the filtered rows, live.
+
+**Simple example**
+```sql
+CREATE VIEW sales.orders_emea AS
+SELECT * FROM sales.orders WHERE region = 'EMEA';
+-- provider: add sales.orders_emea (the view) to the share — not sales.orders
+```
+
+**How the exam asks it**
+> Each partner must see only its own region's rows from a shared table.
+
+✅ **A filtered view per recipient, added to the share instead of the base table.** Traps: "apply a row filter to the shared table" (not enforced over sharing), "share everything and trust the partner" (the wrong answer the exam is fishing for).""",
+        },
+])
+
+LESSONS[("professional", "Monitoring and Alerting (10%)")].extend([
+        {
+            "title": "Concept 4 — System tables: your monitoring source of truth",
+            "section": "Monitoring and Alerting (10%)",
+            "body": """**Why it matters for the exam:** \"what do you query to find X\" is a recurring professional question, and the answer is usually a system table. `system.query.history` — every SQL statement with user, duration, and text. `system.billing.usage` — spend by SKU, cluster, and **tag** (cost attribution). `system.access.audit` — who did what, when (DDL, logins, grants). `system.access.table_lineage` — which tables feed which.
+
+**Simple example**
+```sql
+SELECT user_name, statement_text, execution_time_ms
+FROM system.query.history
+WHERE start_time BETWEEN '2026-01-01' AND '2026-01-08'
+  AND user_name = 'analyst@corp.com'
+```
+
+**How the exam asks it**
+> Security needs exactly which statements a user ran last week.
+
+✅ **`system.query.history` filtered by user and time — statement text included.** Traps: "driver logs" (crashes, not statements), "billing usage" (money, not queries).""",
+        },
+        {
+            "title": "Concept 5 — Alerts and streaming progress: monitoring without watching",
+            "section": "Monitoring and Alerting (10%)",
+            "body": """**Why it matters for the exam:** good pipelines tell you when they are unhappy. **Job alerts** fire an email/webhook when a job fails or times out — no custom watchers. **Streaming progress** exposes `inputRowsPerSecond`, `processRowsPerSecond`, and batch duration per micro-batch — the native way to catch lag and skew instead of counting sink rows. Query the progress via the run's StreamingQuery object or a `StreamingQueryListener`.
+
+**Simple example**
+```python
+q = stream.writeStream.option("checkpointLocation", chk).toTable("silver.orders")
+last = q.lastProgress            # {'inputRowsPerSecond': 950.0, 'batchDuration': 1200, ...}
+```
+
+**How the exam asks it**
+> The team must know immediately when the nightly job fails.
+
+✅ **Configure a job alert with an email destination.** Traps: "a second job that polls the first job's status" (build vs buy backwards), "check the UI each morning" (that is not monitoring).""",
+        },
+])
+
+LESSONS[("professional", "Ensuring Data Security and Compliance (10%)")].extend([
+        {
+            "title": "Concept 4 — Column masks in practice",
+            "section": "Ensuring Data Security and Compliance (10%)",
+            "body": """**Why it matters for the exam:** a **column mask** is a function evaluated at read time on one column — no copies, no overwrites. The classic pattern checks group membership: `is_account_group_member('PII-Admins')` returns the raw value for admins and a masked value for everyone else. **Row filters** are the sibling feature — a `WHERE`-style function on the whole row — don't confuse the two: masks answer \"can you see this COLUMN\", filters answer \"can you see this ROW\".
+
+**Simple example**
+```sql
+CREATE OR REPLACE FUNCTION mask_email(v STRING)
+RETURN CASE WHEN is_account_group_member('PII-Admins')
+            THEN v
+            ELSE regexp_replace(v, '^.*( @.*)$', 'j***$1') END;
+
+ALTER TABLE main.hr.employees ALTER COLUMN email
+SET MASK mask_email;
+```
+
+**How the exam asks it**
+> Analysts must see masked emails; only the PII team sees real ones.
+
+✅ **A column mask function using `is_account_group_member`, applied to the column.** Traps: "a masked copy of the table" (drift + duplication), "a row filter on email" (wrong feature — that filters rows).""",
+        },
+        {
+            "title": "Concept 5 — Service principals: auth that outlives people",
+            "section": "Ensuring Data Security and Compliance (10%)",
+            "body": """**Why it matters for the exam:** anything scheduled — jobs, pipelines, apps — should authenticate as a **service principal** with OAuth, never as a person. Why the exam cares: personal tokens die when people leave or rotate roles; shared admin accounts break least privilege and audit trails; a service principal has its own identity, its own scoped grants, and every action is attributed to it in the audit log. In Unity Catalog you can even transfer ownership of production assets to a service principal or group so nothing depends on one human.
+
+**Simple example**
+```
+job cluster / pipeline / app → authenticates as:
+service principal 'sp-prod-orders' (OAuth, secret rotated centrally)
+grants: SELECT on main.sales.*, USE on catalog+schema
+```
+
+**How the exam asks it**
+> A scheduled pipeline must authenticate without depending on any individual's account.
+
+✅ **A service principal with OAuth credentials.** Traps: "the scheduler's personal access token" (person-dependent), "a shared admin login" (least-privilege violation).""",
+        },
+])
+
+LESSONS[("professional", "Data Governance (7%)")].extend([
+        {
+            "title": "Concept 3 — Lineage: where the data came from",
+            "section": "Data Governance (7%)",
+            "body": """**Why it matters for the exam:** Unity Catalog captures **lineage automatically** — every table, view, and pipeline writes its inputs/outputs into lineage tables like `system.access.table_lineage`. The exam's version: \"an analyst must trace a gold table to its sources\" → lineage, not tribal knowledge, not comments. Lineage is also the backbone for impact analysis: before changing a silver column, you can see everything downstream that consumes it.
+
+**Simple example**
+```sql
+SELECT source_table_full_name, target_table_full_name, entity_type
+FROM system.access.table_lineage
+WHERE target_table_full_name = 'main.gold.revenue_monthly';
+```
+
+**How the exam asks it**
+> Which mechanism shows where a gold table's data originates?
+
+✅ **Unity Catalog lineage (captured automatically, queryable via system tables).** Traps: "the table comment" (prose, not provenance), "ask the team" (not governance).""",
+        },
+        {
+            "title": "Concept 4 — Ownership, stewardship, and tags",
+            "section": "Data Governance (7%)",
+            "body": """**Why it matters for the exam:** governance questions are really ownership questions. **Every UC object has exactly one owner** — transfer it with `ALTER ... SET OWNER TO` and point it at an **account group** (not an individual) so stewardship survives people. **UC tags** classify assets (PII, domain, sensitivity) for reporting and can drive tag-based policies; naming conventions are culture, not governance.
+
+**Simple example**
+```sql
+ALTER SCHEMA main.sales SET OWNER TO `data-stewards`;
+ALTER TABLE main.sales.orders SET TAG ('pii' = 'false', 'domain' = 'finance');
+```
+
+**How the exam asks it**
+> A stewardship team must formally own all tables in a schema.
+
+✅ **`ALTER ... SET OWNER TO` the team's account group.** Traps: "grant them MODIFY" (rights without responsibility), "copy the tables to their schema" (forks provenance).""",
+        },
+])
+
+LESSONS[("professional", "Debugging and Deploying (10%)")].extend([
+        {
+            "title": "Concept 4 — Read the Spark UI and driver logs when things fail",
+            "section": "Debugging and Deploying (10%)",
+            "body": """**Why it matters for the exam:** when a cell shows a generic error, the exam wants to know where the truth lives. The **driver log** carries the full stack trace (including Python UDF tracebacks). The **Spark UI** breaks the job into stages and tasks: which stage is slow, how many tasks failed and why (OOM, shuffle fetch), and whether a straggler means **skew**. Note `df.explain()` shows the plan, but runtime failures live in the UI/logs.
+
+**Simple example**
+```
+Notebook: generic error → check:
+1. Driver log: full Python stack trace
+2. Spark UI → failed stage → task stderr
+3. Explain/plan: is the join strategy or shuffle what you expected?
+```
+
+**How the exam asks it**
+> A task fails with a Python exception; the cell shows only a summary error. Where is the full traceback?
+
+✅ **The driver log / Spark UI task stderr.** Traps: "query history" (statements, not failures), "the audit log" (who, not why).""",
+        },
+        {
+            "title": "Concept 5 — Testing pipelines: pytest with fixture DataFrames",
+            "section": "Debugging and Deploying (10%)",
+            "body": """**Why it matters for the exam:** professional pipelines ship with tests. The pattern: transformation functions take and return DataFrames, so tests build **small fixture DataFrames** and assert on the output — fast, deterministic, runnable in CI against a tiny cluster. Tests must not depend on absolute paths or a fixed catalog name: parameterize those (job parameters, bundle variables) so the same code runs in dev, CI, and prod.
+
+**Simple example**
+```python
+def test_latest_wins(spark):
+    df = spark.createDataFrame([(1, 5, 'v1'), (1, 9, 'v2')], 'id event_ts val'.split())
+    out = keep_latest(df)          # the function under test
+    assert out.count() == 1 and out.first()['val'] == 'v2'
+```
+
+**How the exam asks it**
+> Tests pass locally but fail in CI because paths and catalogs are hardcoded.
+
+✅ **Parameterize environment values; run fixture-based tests in CI before deploy.** Traps: "duplicate the notebooks for CI" (guaranteed drift), "remove the failing tests" (the exam's joke option).""",
+        },
+])
+
+LESSONS[("professional", "Cost & Performance Optimisation (13%)")].extend([
+        {
+            "title": "Concept 5 — AQE: the free performance win",
+            "section": "Cost & Performance Optimisation (13%)",
+            "body": """**Why it matters for the exam:** Adaptive Query Execution re-optimizes at runtime, and three exam-favorite effects: **coalescing shuffle partitions** (no more 20,000 tiny output files from a skewed groupBy), **skew join handling** (splitting a lopsided partition into balanced tasks), and **join strategy switching** (converting a planned shuffle join into a broadcast when one side turns out small). All of it is automatic once enabled — AQE is usually the first answer for \"the join is slow and one task lags forever\".
+
+**Simple example**
+```sql
+SET spark.sql.adaptive.enabled = true;
+-- runtime: 200 shuffle partitions → coalesced to the real size;
+-- a 90%-one-key join → split into balanced tasks
+```
+
+**How the exam asks it**
+> One join task runs for ages while others finish; the key distribution is lopsided.
+
+✅ **AQE skew join handling (or manual key salting).** Traps: "repartition to 1" (the opposite), "broadcast the huge table" (worse).""",
+        },
+        {
+            "title": "Concept 6 — Cost attribution and cluster policies",
+            "section": "Cost & Performance Optimisation (13%)",
+            "body": """**Why it matters for the exam:** two knobs control spend. **Attribution**: tag jobs/clusters with team tags — `system.billing.usage` carries those tags, so per-team cost is a query, not a spreadsheet. **Control**: **cluster policies** cap what users can create (max hours, allowed instance types, auto-termination) so cost rules are enforced at creation time rather than audited afterwards. Autoscaling + auto-termination handle idle waste; spot workers cut compute price for fault-tolerant workloads.
+
+**Simple example**
+```sql
+SELECT tags['team'], sum(usage_quantity * usage_unit_price) AS spend
+FROM system.billing.usage
+WHERE usage_date >= '2026-01-01' GROUP BY tags['team'];
+```
+
+**How the exam asks it**
+> Finance needs each team's workspace compute spend.
+
+✅ **Team tags on jobs/clusters, rolled up from `system.billing.usage`.** Traps: "name clusters after teams" (names aren't reportable), "one workspace per team" (organizational sledgehammer).""",
+        },
+    ])
+
+LESSONS[("professional", "Data Modelling (6%)")].extend([
+        {
+            "title": "Concept 4 — As-of joins: matching facts to the right SCD2 row",
+            "section": "Data Modelling (6%)",
+            "body": """**Why it matters for the exam:** an SCD Type 2 dimension holds many versions per customer, so a fact must join the version that was current **at the event time** — a range join on the validity window, not a plain key join and not the current row.
+
+**Simple example**
+```sql
+SELECT f.order_id, d.region
+FROM gold.fact_orders f
+JOIN gold.dim_customer d
+  ON f.customer_key = d.customer_key
+ AND f.order_date BETWEEN d.valid_from AND d.valid_to
+```
+
+**How the exam asks it**
+> Reports must show each customer's region as it was on the order date.
+
+✅ **As-of join on the validity window (key + date BETWEEN valid_from AND valid_to).** Traps: "join on is_current = true" (today's region — wrong history), "join on the key only" (fan-out duplicates across versions).""",
+        },
+        {
+            "title": "Concept 5 — Choosing the fact grain",
+            "section": "Data Modelling (6%)",
+            "body": """**Why it matters for the exam:** the fact grain is the lowest level any report needs — typically **one row per order line**. Everything coarser loses the ability to decompose (a monthly customer total can never answer by-product questions), and anything finer is detail nobody asked for. Aggregate views can always roll up from a fine grain; the reverse is impossible.
+
+**Simple example**
+```sql
+CREATE TABLE gold.fact_order_lines (
+  order_line_id BIGINT, order_id BIGINT,
+  customer_key INT, product_key INT, date_key INT,
+  quantity INT, revenue DECIMAL(10,2)   -- grain: one row per order line
+);
+```
+
+**How the exam asks it**
+> A model must support revenue by product, by customer, and by month.
+
+✅ **One row per order line — all three views aggregate from it.** Traps: "a monthly customer aggregate is simpler" (cannot decompose by product), "one row per order" (multi-product orders cannot split).""",
+        },
+])
+
+LESSONS[("professional", "Data Sharing and Federation (5%)")].extend([
+        {
+            "title": "Concept 5 — Lakehouse Federation: query live external data",
+            "section": "Data Sharing and Federation (5%)",
+            "body": """**Why it matters for the exam:** when analysts must query an external database (PostgreSQL, MySQL, and others) from Databricks SQL, the answer is **Lakehouse Federation**: a governed **connection** plus a **foreign catalog** that mirrors the remote database. Queries run with predicate **pushdown** against the live source — no copies, no nightly imports, and the data stays governed in Unity Catalog.
+
+**Simple example**
+```sql
+CREATE CONNECTION pg_conn TYPE POSTGRESQL
+  OPTIONS (host '...', port '5432', user '...', password '...');
+
+CREATE FOREIGN CATALOG pg_catalog USING CONNECTION pg_conn;
+-- then: SELECT * FROM pg_catalog.public.orders LIMIT 10;
+```
+
+**How the exam asks it**
+> Analysts need live PostgreSQL tables in Databricks SQL without copying data.
+
+✅ **A connection + foreign catalog (Lakehouse Federation).** Traps: "spark.read.jdbc per query" (a cluster per query, no governance), "nightly CSV import" (copies that go stale).""",
+        },
+])
+
+LESSONS[("professional", "Data Governance (7%)")].extend([
+        {
+            "title": "Concept 5 — The three-level namespace and the grant chain",
+            "section": "Data Governance (7%)",
+            "body": """**Why it matters for the exam:** every UC object lives at **catalog.schema.object**, and access gates at every level: to query a table a user needs **SELECT on the object plus USE CATALOG on the catalog and USE SCHEMA on the schema**. A user with SELECT alone gets a permission error — the classic exam symptom. Grants do not cascade down automatically; parents gate visibility, and the least-privilege pattern grants exactly what each level needs.
+
+**Simple example**
+```sql
+GRANT USE CATALOG ON CATALOG main TO `analysts`;
+GRANT USE SCHEMA ON SCHEMA main.sales TO `analysts`;
+GRANT SELECT ON TABLE main.sales.orders TO `analysts`;
+```
+
+**How the exam asks it**
+> A user has SELECT on a table but still cannot query it.
+
+✅ **Missing USE CATALOG / USE SCHEMA on the parents.** Traps: "SELECT alone is sufficient" (it is not), "grant ALL PRIVILEGES on the catalog" (massively over-privileged).""",
+        },
+])
+
 
 
 # Official exam sections ("The exam covers") parsed from the guide concepts.
@@ -2113,8 +3329,9 @@ app.index_string = (
 bank = get_bank()
 n_assoc = sum(1 for q in bank["questions"] if q["cert_level"] == "associate")
 n_prof = sum(1 for q in bank["questions"] if q["cert_level"] == "professional")
+n_genai = sum(1 for q in bank["questions"] if q["cert_level"] == "genai")
 BANK_INFO = (
-    f"Question bank: {n_assoc} Associate · {n_prof} Professional questions "
+    f"Question bank: {n_assoc} Associate · {n_prof} Professional · {n_genai} GenAI Engineer questions "
     f"({len(bank['flashcards'])} flashcards) — loaded from Unity Catalog"
     if not bank["error"]
     else f"⚠ Could not load the question bank from Unity Catalog: {bank['error']}"
@@ -2127,7 +3344,8 @@ app.layout = html.Div(
                 html.H1("Databricks Cert Prep"),
                 html.P(
                     "Train for the Databricks Data Engineer Associate & "
-                    "Professional certifications — learn, practice under real "
+                    "Professional certifications, plus Generative AI Engineer — "
+                    "learn, practice under real "
                     "exam conditions, and review every answer."
                 ),
             ],
@@ -2208,6 +3426,12 @@ app.layout = html.Div(
                                 html.A(
                                     "Data Engineer Professional page",
                                     href="https://www.databricks.com/learn/certification/data-engineer-professional",
+                                    target="_blank",
+                                ),
+                                " · ",
+                                html.A(
+                                    "Generative AI Engineer page",
+                                    href="https://www.databricks.com/learn/certification/generative-ai-engineer-associate",
                                     target="_blank",
                                 ),
                                 " · ",
@@ -2361,6 +3585,31 @@ app.layout = html.Div(
                                             ],
                                             className="field",
                                         ),
+                                        html.Div(
+                                            [
+                                                html.Label("Mode"),
+                                                dcc.RadioItems(
+                                                    id="exam-feedback",
+                                                    options=[
+                                                        {
+                                                            "label": "🎯 Real exam — no feedback until you submit",
+                                                            "value": "exam",
+                                                        },
+                                                        {
+                                                            "label": "🧪 Practice — evaluate answers right away",
+                                                            "value": "practice",
+                                                        },
+                                                    ],
+                                                    value="practice",
+                                                    labelStyle={
+                                                        "display": "block",
+                                                        "marginBottom": "4px",
+                                                        "cursor": "pointer",
+                                                    },
+                                                ),
+                                            ],
+                                            className="field",
+                                        ),
                                         html.Button(
                                             "▶ Start exam",
                                             id="exam-start",
@@ -2485,6 +3734,11 @@ app.layout = html.Div(
                                             title="Pause the exam and the timer (click again to resume)",
                                         ),
                                         html.Button(
+                                            "🚩 Flag",
+                                            id="exam-flag",
+                                            title="Flag this question to revisit it later (click again to unflag)",
+                                        ),
+                                        html.Button(
                                             "Submit exam",
                                             id="exam-submit",
                                             className="btn-accent",
@@ -2524,42 +3778,450 @@ app.layout = html.Div(
                 html.Div(
                     [
                         html.H2("Exam strategy & common pitfalls", className="tips"),
+                        dcc.Tabs(
+                            id="tips-tabs",
+                            value="strategy",
+                            className="subtabbar",
+                            children=[
+                                dcc.Tab(
+                                    label="🧠 Question strategy",
+                                    value="strategy",
+                                    className="subtab-item",
+                                    selected_className="subtab-item--selected",
+                                    children=[
                         dcc.Markdown(
                             """
-#### Pacing and triage
-* The pass bar is **70%** — you don't need a perfect score, you need broad coverage. Never leave a question blank; there is no negative marking.
-* Do **three passes**: first answer everything you know fast (~1 min/question), flag the slow ones, then return. Reserve the final minutes to review flagged questions.
-* Questions are scenario-based. Read the *last sentence* first (the actual ask), then the scenario. Many answers describe real techniques that are still *not what was asked*.
+#### 1. Read every question like a checklist — not a textbook
+Work through every question in this order:
 
-#### Answer-selection heuristics
-* Prefer the **Databricks-recommended best practice**: Unity Catalog governance, managed tables, Delta Lake, built-in functions over UDFs, declarative pipelines over hand-coded orchestration, SQL/declarative over imperative loops.
-* Watch for absolutes ("always", "never", "only") — they are usually wrong.
-* If two options look similar, look for the keyword difference (e.g. *compaction* vs *retention*, *bronze* vs *silver*). The exam loves adjacent concepts.
+① **What is the problem?** → ② **What is the constraint?** → ③ **What is the required outcome?** → ④ **Which Databricks feature solves it?**
+
+Don't immediately jump to the answers — extract the keywords first.
+
+**Example** — *"A company needs to ingest files arriving continuously in cloud storage. The pipeline must automatically discover new files and handle schema changes with minimal maintenance. Which solution is most appropriate?"*
+
+| Keyword | Meaning |
+| --- | --- |
+| Files arriving continuously | Incremental ingestion |
+| Cloud storage | File-based source |
+| Automatically discover new files | Auto Loader |
+| Schema changes | Schema evolution |
+| Minimal maintenance | Managed automation |
+
+Your brain should immediately think: **Auto Loader (`cloudFiles`)** — and not be distracted by COPY INTO, manual Spark reads, or custom file listing.
+
+#### 2. Compress the question — what are they REALLY asking?
+Exam questions often pad 50–70 words of background around a one-line requirement. Ignore the scenery and compress.
+
+**Example** — *"An enterprise has several departments working with data from different source systems. The compliance department requires that only approved users can access certain datasets, and access must be managed centrally with auditing and lineage capabilities."*
+
+The core requirement is: **centralized governance, permissions, auditing and lineage** → your instinct should be **Unity Catalog**.
+
+| Long question | Simplified requirement |
+| --- | --- |
+| 100-word scenario about incoming files | Incremental file ingestion |
+| Long scenario about updates and deletes | CDC |
+| Long scenario about historic customer changes | SCD Type 2 |
+| Long scenario about user access restrictions | Unity Catalog |
+| Long scenario about failed pipeline tasks | Jobs retry |
+| Long scenario about slow query performance | Spark optimization |
+| Long scenario about deployment to multiple environments | CI/CD / Bundles |
+| Long scenario about checking data quality | Expectations |
+
+#### 3. The 5-second decode: P → C → S → F
+Run this mental template on every question until it becomes automatic.
+
+| Letter | Meaning | Ask yourself |
+| --- | --- | --- |
+| **P** | Problem | What problem are they solving? |
+| **C** | Constraint | What restriction matters? |
+| **S** | Solution type | Ingestion, transformation, orchestration, governance or optimization? |
+| **F** | Feature | Which Databricks feature matches? |
+
+**Example** — *"A pipeline receives new files every day. The pipeline should process newly arrived files, avoid unnecessary reloads, and require minimal operational effort."*
+
+P: incremental file ingestion · C: avoid reloads, minimal maintenance · S: file ingestion · F: **Auto Loader**.
+"""
+                        ),
+                                    ],
+                                ),
+                                dcc.Tab(
+                                    label="🔑 Keywords → features",
+                                    value="keywords",
+                                    className="subtab-item",
+                                    selected_className="subtab-item--selected",
+                                    children=[
+                        html.H3("The Keyword → Feature technique", className="tips"),
+                        dcc.Markdown(
+                            """
+One of the most useful exam techniques: build problem → feature associations until they are automatic. **Don't memorise only definitions — memorise the relationship between a problem and the feature.**
+
+#### Ingestion & streaming
+| If the question says... | Your brain should think... |
+| --- | --- |
+| Automatically discover new files | Auto Loader |
+| Incremental file ingestion | Auto Loader |
+| Repeatedly ingest files without duplicate processing | COPY INTO or Auto Loader, depending on requirements |
+| Files already processed should not be loaded again | COPY INTO / Auto Loader checkpoint |
+| Continuous processing | Structured Streaming |
+| Process data every few seconds/minutes | Trigger processing / micro-batch |
+| Process once and stop | `availableNow` trigger (batch-like streaming run) |
+| Schema changes in incoming files | Auto Loader schema evolution |
+| Schema inference disabled, JSON | Columns may stay strings when `inferColumnTypes` is false |
+
+#### Change data & slowly changing dimensions
+| If the question says... | Your brain should think... |
+| --- | --- |
+| Change data from a source database | CDC |
+| Insert, update, delete changes | CDC / Auto CDC |
+| Maintain latest records | MERGE / CDC processing |
+| Slowly changing dimension | SCD Type 1 or Type 2 |
+| Historical records retained | SCD Type 2 |
+| Replace existing records | SCD Type 1 |
+
+#### Pipelines, Jobs & orchestration
+| If the question says... | Your brain should think... |
+| --- | --- |
+| Declare pipeline logic | Lakeflow Spark Declarative Pipelines |
+| Data quality checks | Expectations |
+| Fail the pipeline on bad records | Expectation with fail behavior |
+| Drop invalid records | Expectation with drop behavior |
+| Track pipeline execution | Lakeflow Jobs |
+| Dependencies between tasks | Job task dependencies |
+| Execute tasks conditionally | Run if / If-else |
+| Repeat a task for multiple values | For each |
+| Automatically retry failed tasks | Retry configuration |
+
+#### Governance & security
+| If the question says... | Your brain should think... |
+| --- | --- |
+| Table access control | Unity Catalog |
+| Data lineage | Unity Catalog |
+| Restrict access to specific columns | Column masks |
+| Restrict access to specific rows | Row filters |
+
+#### Tables, performance & storage
+| If the question says... | Your brain should think... |
+| --- | --- |
+| Managed table | Databricks manages the data lifecycle and storage |
+| External table | Data stored at an externally managed location |
+| Slow Spark job | Spark UI / execution analysis |
+| Data skew | Skew optimization / AQE |
+| Too much shuffle | Reduce shuffle / optimize execution |
+| Small files | Compaction / optimization |
+| Frequently queried tables | Liquid clustering / data layout optimization depending on workload |
+
+#### Development & deployment
+| If the question says... | Your brain should think... |
+| --- | --- |
+| Git-based deployment | CI/CD |
+| Deploy different configurations per environment | Bundles / targets |
+| Git version control | Git folders |
+| Reusable deployment configurations | Declarative Automation Bundles |
+"""
+                        ),
+                        html.H3("Elimination & option selection", className="tips"),
+                        dcc.Markdown(
+                            """
+#### Eliminate before you decide — you don't always need to know the exact answer
+**Example** — *"A company needs to incrementally ingest newly arriving files from cloud storage while automatically managing file discovery."* Options:
+
+| Option | Verdict | Why |
+| --- | --- | --- |
+| A. `spark.read.format("parquet")` | ✗ | Static batch read; not a fit for automated incremental file discovery |
+| B. Auto Loader | ✓ | Fits the requirement — managed, incremental, automatic discovery |
+| C. Manually list all files | ✗ | Manual maintenance; contradicts automation |
+| D. Recreate the entire table every day | ✗ | Full reload; unnecessary |
+
+**Answer: B** — found by elimination, not certainty.
+
+**Three kinds of wrong answers to identify:**
+
+| Wrong-answer type | Signal |
+| --- | --- |
+| Too manual | The question asks for automated processing, but the option requires manual work |
+| Too complicated | The requirement asks for a simple managed solution, but the option proposes a custom framework |
+| Wrong feature category | The question asks about governance, but the option is a pipeline feature |
+
+#### When two answers look correct — the option-selection hierarchy
+Ask yourself, in order:
+
+| # | Question to ask |
+| --- | --- |
+| 1 | Does it satisfy the **exact requirement**? |
+| 2 | Does it satisfy the **constraint**? |
+| 3 | Is it a **native Databricks feature**? |
+| 4 | Does it **reduce manual maintenance**? |
+| 5 | Is it **simpler** than the alternative? |
+
+For many scenarios the preferred solution is: **native managed feature → less custom code → less manual maintenance → meets the exact requirement.** But don't blindly choose the most automated option — some scenarios explicitly require control, custom logic, or a particular execution pattern.
+
+Keep these heuristics in mind too:
+
+| Heuristic | Detail |
+| --- | --- |
+| Prefer the Databricks-recommended best practice | Unity Catalog governance, managed tables, built-in functions over UDFs, declarative pipelines over hand-coded orchestration |
+| Watch for absolutes ("always", "never", "only") | They are usually wrong |
+| When two options look similar | Hunt for the keyword difference (e.g. *compaction* vs *retention*, *bronze* vs *silver*) — the exam loves adjacent concepts |
+
+#### Words that change the answer
+A single word can completely change the answer. Mentally underline **must, automatically, incrementally, without, only, historical, minimal** — these often determine it.
+
+| Word | Why it matters |
+| --- | --- |
+| Automatically | Look for managed automation |
+| Incrementally | Avoid full reloads |
+| Continuously | Streaming / continuous execution context |
+| Once | One-time execution / `availableNow` trigger |
+| Idempotent | Safe repeated processing |
+| Minimal maintenance | Managed solutions |
+| Historical | SCD Type 2 / history retention |
+| Latest | Current-state data |
+| Exactly once | Checkpointing, idempotency and processing guarantees |
+| Without duplication | Deduplication / idempotent ingestion |
+| Only | Restrictive requirement |
+| Must | Hard requirement |
+| Lowest maintenance | Prefer a managed feature |
+| All records | Watch for completeness |
+| Failed | Retry, troubleshooting or failure behavior |
+| Automatically retry | Retry configuration |
+| Securely | Governance / security |
+| Centrally managed | Unity Catalog or centralized management |
+"""
+                        ),
+                                    ],
+                                ),
+                                dcc.Tab(
+                                    label="⚠️ Traps & gotchas",
+                                    value="traps",
+                                    className="subtab-item",
+                                    selected_className="subtab-item--selected",
+                                    children=[
+                        html.H3("Level-specific traps & quick-reference pitfalls", className="tips"),
+                        dcc.Markdown(
+                            """
+#### Auto Loader vs COPY INTO — don't treat them as interchangeable in scenario questions
+| Requirement | Likely answer |
+| --- | --- |
+| Continuous / incremental ingestion | Auto Loader |
+| Automatically discover incoming files | Auto Loader |
+| Structured streaming ingestion | Auto Loader |
+| Simple SQL-based incremental file loading | COPY INTO |
+| Repeated COPY INTO execution | COPY INTO tracks previously loaded files |
+| Streaming checkpoint-based progress | Auto Loader with checkpoint |
+
+#### SCD Type 1 vs Type 2
+| Type | What happens |
+| --- | --- |
+| Type 1 | Overwrite / update the old value |
+| Type 2 | Preserve history (close the old row, insert a new one) |
+
+If the question says *"maintain historical changes"* — immediately think **Type 2**.
+
+#### Managed vs external tables
+| Managed | External |
+| --- | --- |
+| Databricks manages the table lifecycle and storage | Data files live at an externally managed location |
+| Dropping the table can remove the underlying data, depending on platform behavior | Dropping the table removes metadata, not the underlying external files |
+
+Be careful with wording around locations and deletion behavior.
+
+#### Unity Catalog permission hierarchy
+**Catalog → Schema → Table/View.**
+
+| Hierarchy level | Typical permissions |
+| --- | --- |
+| Catalog | `USE CATALOG` |
+| Schema | `USE SCHEMA` |
+| Table / View | `SELECT`, `CREATE TABLE`, `MODIFY` |
+
+To query an object, permissions on the object alone aren't always sufficient — you also need the relevant access on the parent objects.
+
+#### Lakeflow Jobs
+Understand these in scenario format rather than memorising definitions: task dependencies, retry settings, Run if, If/else, For each, job triggers, task values, job parameters.
 
 #### Domain pitfalls to memorize
-* **Delta Lake**: `OPTIMIZE` compacts small files; `VACUUM` removes files past retention. Time travel (`VERSION AS OF`) reads history; `RESTORE TABLE` reverts. Deletion vectors speed DML, not reads.
-* **Streaming**: watermarks bound late data and evict state; `availableNow=True` = process everything then stop; checkpoint location = resumability + effectively-once semantics into Delta.
-* **Pipelines (SDP)**: `expect` keeps bad records and reports metrics, `expect_or_drop` removes them; streaming tables are incremental, materialized views are fully recomputed.
-* **Unity Catalog**: grants chain USE CATALOG → USE SCHEMA → SELECT; managed tables delete data on DROP, external tables keep it; lineage is automatic.
-* **Performance**: AQE re-optimizes at runtime; broadcast small dimension tables; skew → AQE skew handling / salting; cache only what you reuse.
-* **PySpark**: lazy evaluation; narrow vs wide transformations; built-ins beat Python UDFs.
+
+| Domain | Pitfalls to memorize |
+| --- | --- |
+| Delta Lake | `OPTIMIZE` compacts small files; `VACUUM` removes files past retention. Time travel (`VERSION AS OF`) reads history; `RESTORE TABLE` reverts. Deletion vectors speed DML, not reads |
+| Streaming | Watermarks bound late data and evict state; `availableNow=True` = process everything then stop; checkpoint location = resumability + effectively-once semantics into Delta |
+| Pipelines (SDP) | `expect` keeps bad records and reports metrics, `expect_or_drop` removes them; streaming tables are incremental, materialized views are fully recomputed |
+| Unity Catalog | Grants chain USE CATALOG → USE SCHEMA → SELECT; managed tables delete data on DROP, external tables keep it; lineage is automatic |
+| Performance | AQE re-optimizes at runtime; broadcast small dimension tables; skew → AQE skew handling / salting; cache only what you reuse |
+| PySpark | Lazy evaluation; narrow vs wide transformations; built-ins beat Python UDFs |
+"""
+                        ),
+                        html.H3("Revision gotchas — exactly what happens", className="tips"),
+                        dcc.Markdown(
+                            """
+A rapid-fire list of precise behaviors — the details exam questions exploit. Skim this the day before the exam: each row is a fact that turns a 50/50 guess into a certain answer.
+
+#### Ingestion — Auto Loader, COPY INTO, Lakeflow Connect
+| Trap | What actually happens |
+| --- | --- |
+| New column arrives, schema inferred (`addNewColumns` default) | Stream **fails once**, the schema file is updated, and it works after a restart. Columns are only ever **added** — an existing column's type is never changed |
+| Type mismatch (e.g. `12.5` into a BIGINT column) | The value becomes **NULL** and lands in `_rescued_data` — the stream **keeps running** |
+| `schemaLocation` vs `checkpointLocation` | Schema location = stored schema; checkpoint = **which files were processed**. Delete the checkpoint and every file is ingested again (duplicates in append mode) |
+| JSON/CSV schema inference | All columns come back as **STRING** unless `cloudFiles.inferColumnTypes` is true or schemaHints / an explicit schema is used. With an explicit schema, the default evolution mode is **none** |
+| New column on the target Delta table | The **target** needs `mergeSchema` = true to accept the new column — source and target schemas are separate |
+| Millions of files, or non-alphabetical file names | Use **file notification mode** — incremental listing assumes alphabetical order |
+| An already-loaded file's content changes | COPY INTO is idempotent **by file path**: the changed content is skipped; `COPY_OPTIONS ('force' = 'true')` reloads |
+| `trigger(availableNow=True)` vs `processingTime` | availableNow processes the backlog in batches **then stops**; processingTime runs forever |
+| SaaS source (Salesforce, etc.) | **Lakeflow Connect** managed connector — Auto Loader and COPY INTO read files from cloud storage |
+
+#### Transformation & Delta
+| Trap | What actually happens |
+| --- | --- |
+| Latest row per key | `ROW_NUMBER() OVER (PARTITION BY key ORDER BY ts DESC) = 1` — `dropDuplicates` after `orderBy` is **not guaranteed** |
+| `NOT IN` with a NULL in the subquery | Returns **nothing** — use LEFT ANTI JOIN or NOT EXISTS |
+| `explode` on empty or NULL arrays | Those rows are **dropped** — use `explode_outer` to keep them |
+| Nested TRANSFORM / FILTER | Evaluate from the **inside out** |
+| Deleting target rows missing from the source | `WHEN NOT MATCHED BY SOURCE THEN DELETE`; duplicate source keys matching one target row cause an **error** — dedupe first |
+| `CREATE OR REPLACE TABLE ... AS SELECT` | Atomic, **keeps history**, allows schema change. INSERT OVERWRITE needs the same schema; DROP then CTAS loses history |
+| VACUUM vs time travel | VACUUM deletes old files (default **7 days**), so time travel to older versions fails even though the log entry exists |
+| SHALLOW vs DEEP CLONE | Shallow copies **metadata only** and breaks if the source vacuums files it needs; deep copies data |
+| View lifetimes | TEMP VIEW = one notebook session; GLOBAL TEMP VIEW = `global_temp` schema, shared on the cluster; VIEW = permanent |
+| New tables | **Liquid Clustering** (`CLUSTER BY`, keys changeable). Do not combine with partitioning or ZORDER, and you cannot ZORDER by a partition column |
+| Gold object types | Materialized view = precomputed, refreshes, handles late updates; view = recomputed on every query; streaming table = each input once |
+| Join tuning | Small-to-big table: **broadcast** (hint or raise `autoBroadcastJoinThreshold`, default 10 MB) — then re-measure |
+
+#### Lakeflow Spark Declarative Pipelines
+| Trap | What actually happens |
+| --- | --- |
+| `expect` vs `expect_or_drop` vs `expect_or_fail` | expect **keeps** bad rows and records them; expect_or_drop **removes** them; expect_or_fail **stops** the update |
+| DELETE or UPDATE on a streaming source | Fails the stream — `skipChangeCommits` lets it continue, but the delete does **not** flow downstream |
+| Why a pipeline over chained notebooks | The pipeline works out dependencies, handles retries and incremental processing, and has built-in data quality expectations |
+
+#### Lakeflow Jobs
+| Trap | What actually happens |
+| --- | --- |
+| Trigger types | Scheduled (clock), file arrival (files in a storage location), table update (a UC table changes), continuous (always on) |
+| Repair run vs Run now | Repair reruns **only failed and skipped** tasks; Run now repeats everything |
+| Passing values between tasks | `dbutils.jobs.taskValues.set(...)`, read with `{{tasks.TASK.values.KEY}}`; an If/else condition task can branch on it |
+| Run if conditions | **All succeeded** (default), At least one failed, All done, etc. |
+| “Timed Out” status | Raise the task's **timeout threshold**. Scheduled production work belongs on job compute or serverless — not an always-on all-purpose cluster |
+
+#### Governance & Unity Catalog
+| Trap | What actually happens |
+| --- | --- |
+| Reading a table | Needs **USE CATALOG + USE SCHEMA + SELECT** — all three |
+| DROP table behaviors | External: metadata removed, files stay. Managed: **UNDROP within 7 days**. For an external table, recreate over the same files |
+| Row filters & column masks | Attached to the **table**, so they apply on every query path — views can be bypassed by anyone with table access |
+| ABAC policies | Define masking or row filtering **once, by tag**, across many tables |
+| Predictive optimization | Runs on UC **managed tables only** — not external, not Hive metastore |
+
+#### CI/CD, troubleshooting & platform
+| Trap | What actually happens |
+| --- | --- |
+| Declarative Automation Bundle commands | `bundle validate -t X` → `bundle deploy -t X` → `bundle run KEY -t X`. Secrets via variables (`BUNDLE_VAR_...`), never hardcoded |
+| Git folders | Create branches, commit, push and open pull requests through the Git integration |
+| One huge task, big max shuffle read | **Data skew** — salt the key; AQE skew handling covers joins, **not** groupBy |
+| Uniform tasks, heavy spill | Partitions are too large — more shuffle partitions or bigger memory |
+| Classic compute planes | Control plane = web app, notebooks, job scheduler; data plane = cluster VMs and your data in your cloud account |
+| Ad hoc SQL, many users | **Serverless SQL warehouse** with autoscaling |
+"""
+                        ),
+                                    ],
+                                ),
+                                dcc.Tab(
+                                    label="⏱️ Exam day",
+                                    value="examday",
+                                    className="subtab-item",
+                                    selected_className="subtab-item--selected",
+                                    children=[
+                        html.H3("Exam-time strategy", className="tips"),
+                        dcc.Markdown(
+                            """
+| Rule | Why it matters |
+| --- | --- |
+| The pass bar is **70%** | Broad coverage beats a perfect score. Never leave a question blank — there is no negative marking |
+| Roughly **2 minutes per question** | The Practice tab's timer enforces exactly this pacing: 45 questions → 90 minutes |
+| Read the *last sentence* first | Questions are scenario-based — read the actual ask, then the scenario. Many answers describe real techniques that are still *not what was asked* |
+
+**Three rounds, for a 90-minute exam:**
+
+| Round | Action |
+| --- | --- |
+| 0–55 minutes | First pass — answer everything you understand immediately |
+| 55–75 minutes | Revisit questions where you narrowed it down |
+| 75–85 minutes | Review flagged questions |
+| 85–90 minutes | Final review — ensure no question is left unanswered |
+
+**If you are stuck on one question, don't spend 5 minutes on it:**
+
+| Step | Action |
+| --- | --- |
+| 1 | Identify the requirement |
+| 2 | Eliminate two options |
+| 3 | Choose the best remaining option |
+| 4 | Move on |
+"""
+                        ),
+                                    ],
+                                ),
+                                dcc.Tab(
+                                    label="📚 Study plan",
+                                    value="study",
+                                    className="subtab-item",
+                                    selected_className="subtab-item--selected",
+                                    children=[
+                        html.H3("Study smart", className="tips"),
+                        dcc.Markdown(
+                            """
+#### Study by question patterns, not chapters
+Allocate your preparation roughly according to your exam's published domain weights. For the **Data Engineer Associate** exam:
+
+| Domain | Weight | Priority |
+| --- | --- | --- |
+| Transformation & Modeling | 22% | 🔴 Very high |
+| Data Ingestion | 21% | 🔴 Very high |
+| Lakeflow Jobs | 16% | 🔴 Very high |
+| Governance | 15% | 🔴 High |
+| CI/CD | 10% | 🟠 High |
+| Troubleshooting & Optimization | 10% | 🟠 High |
+| Databricks Platform | 6% | 🟡 Medium |
+
+For the other exams, use the domain weights listed in the Learn tab. Don't spend 3 hours on a topic worth 2–3 questions while ignoring a domain worth 9–10 questions.
+
+#### Train on trap questions
+Beyond conventional mock exams, train with questions designed to confuse you. For every question in the Practice tab, work the full loop:
+
+| Step | What to work through |
+| --- | --- |
+| 1 | How to read the question |
+| 2 | Which keywords matter |
+| 3 | What the question is actually asking |
+| 4 | Why the correct answer is correct |
+| 5 | Why the other three options are wrong |
+| 6 | The exam trap |
+| 7 | A memory trick to retain the concept |
+
+Progress through the difficulty levels: easy → medium (scenario questions) → complex (two answers that look correct, tricky wording) → a full timed 45-question mock exam. The goal isn't merely to know Databricks — it's to become good at recognizing how Databricks exam questions are constructed, so you can decode them under time pressure.
 """
                         ),
                         html.H3("How to study", className="tips"),
                         dcc.Markdown(
                             """
-1. **Get hands-on.** These exams test applied scenarios, not definitions. Reproduce every concept in a notebook — MERGE, time travel, watermarks, expectations, grants.
-2. **Use the Learn tab daily** (spaced repetition beats cramming) and take a **timed mock exam every few days**. Review every wrong answer's explanation — that's where the learning happens.
-3. **Chase your weakest domain.** The results screen ranks domains by accuracy; spend your next study session on the bottom of that list.
-4. **Skim the official docs for each domain** — Databricks exams are closely aligned with current documented best practice.
-5. **Use the official AI Prep Guide** to build your personalized prep plan (linked in the Learn tab).
+| # | Principle |
+| --- | --- |
+| 1 | **Get hands-on.** These exams test applied scenarios, not definitions. Reproduce every concept in a notebook — MERGE, time travel, watermarks, expectations, grants |
+| 2 | **Use the Learn tab daily** (spaced repetition beats cramming) and take a **timed mock exam every few days**. Review every wrong answer's explanation — that's where the learning happens |
+| 3 | **Chase your weakest domain.** The results screen ranks domains by accuracy; spend your next study session on the bottom of that list |
+| 4 | **Skim the official docs for each domain** — Databricks exams are closely aligned with current documented best practice |
+| 5 | **Use the official AI Prep Guide** to build your personalized prep plan (linked in the Learn tab) |
 
 **Official resources**
 - [AI Prep Guide (any Databricks certification)](https://www.databricks.com/sites/default/files/2026-06/ai-prep-guide-any-databricks-certification.pdf)
 - [Data Engineer Associate certification page](https://www.databricks.com/learn/certification/data-engineer-associate)
 - [Data Engineer Professional certification page](https://www.databricks.com/learn/certification/data-engineer-professional)
+- [Generative AI Engineer Associate certification page](https://www.databricks.com/learn/certification/generative-ai-engineer-associate)
 - [Databricks documentation](https://docs.databricks.com)
 """
+                        ),
+                                    ],
+                                ),
+                            ],
                         ),
                     ],
                     id="tab-tips",
@@ -2793,15 +4455,25 @@ def exam_minutes(num):
     return max(1, num) * 2
 
 
-# Sets shown in the Practice-exam "Set" dropdown. Every other set stays in
-# the bank (still reachable via "All sets" and kept in the UC table), but is
-# hidden from the dropdown to keep it clean.
+# Sets shown in the Practice-exam "Set" dropdown — hard, real-exam-level
+# material only (full 45-question exam sets plus the other complex banks).
+# Easy and predictable sets stay in the UC bank for reference, but never
+# feed practice exams: the exam pool is filtered to FEATURED_SETS.
 FEATURED_SETS = {
-    "Expected Exam Bank — Complex Scenarios (45)",
-    "Expected Exam Bank — Complex Scenarios 2 (45)",
-    "Expected Exam Bank — Complex Scenarios 3 (45)",
-    "Official Practice Exam (Databricks Academy PDF)",
-    "DataBricks-Practice-exam(1).pdf",
+    "Official Exam (45)",
+    "Community Exam (45)",
+    "Practice Exam 1 (45)",
+    "Practice Exam 2 (45)",
+    "Core Complex (108)",
+    "Complex 1 (45)",
+    "Complex 2 (45)",
+    "Complex 3 (45)",
+    "Complex 4 (45)",
+    "Hard Set (30)",
+    "Hard Exam (45)",
+    "Exam Drill (60)",
+    "GenAI Complex (12)",
+    "Pro Complex (31)",
 }
 
 
@@ -2819,15 +4491,24 @@ FEATURED_SETS = {
 def exam_filter_options(level, domain, difficulty, qset):
     if ctx.triggered_id == "exam-level":
         domain = "All domains"
+        qset = "All sets"
     doms = ["All domains"] + SECTIONS.get(level or "associate", [])
     domain = domain if domain in doms else "All domains"
+    pool = [q for q in get_bank()["questions"] if q["cert_level"] == level]
+    # practice draws only from featured (hard, real-exam-level) sets
+    pool = [q for q in pool if q["source"] in FEATURED_SETS]
+    # featured sets that actually have questions for the chosen level,
+    # grouped by difficulty tier: easy -> medium -> complex, then by name
+    # (every set is tier-pure: one difficulty per set)
+    tier_rank = {"easy": 0, "medium": 1, "complex": 2}
+    set_tier = {}
+    for q in pool:
+        if q["source"] in FEATURED_SETS:
+            set_tier.setdefault(q["source"], q["difficulty"])
     sets = ["All sets"] + sorted(
-        s
-        for s in {q["source"] for q in get_bank()["questions"] if q["source"]}
-        if s in FEATURED_SETS
+        set_tier, key=lambda s: (tier_rank.get(set_tier[s], 1), s)
     )
     qset = qset if qset in sets else "All sets"
-    pool = [q for q in get_bank()["questions"] if q["cert_level"] == level]
     if qset != "All sets":
         pool = [q for q in pool if q["source"] == qset]
     if domain != "All domains":
@@ -3012,6 +4693,7 @@ def toggle_exam_views(mode):
     Input("exam-prev", "n_clicks"),
     Input("exam-next", "n_clicks"),
     Input("exam-pause", "n_clicks"),
+    Input("exam-flag", "n_clicks"),
     Input({"type": "exam-nav", "index": ALL}, "n_clicks"),
     Input("exam-retake", "n_clicks"),
     Input("exam-submit", "n_clicks"),
@@ -3021,12 +4703,13 @@ def toggle_exam_views(mode):
     State("exam-domain", "value"),
     State("exam-difficulty", "value"),
     State("exam-set", "value"),
+    State("exam-feedback", "value"),
     State("exam-state", "data"),
     State("exam-result", "data"),
 )
 def exam_mutate(
-    n_start, opt_value, _prev, _next, _pause, _nav, _retake, _submit,
-    level, num, mins, domain, difficulty, qset, state, result,
+    n_start, opt_value, _prev, _next, _pause, _flag, _nav, _retake, _submit,
+    level, num, mins, domain, difficulty, qset, feedback, state, result,
 ):
     tid = ctx.triggered_id
     tid_dict = tid if isinstance(tid, dict) else {}
@@ -3039,6 +4722,8 @@ def exam_mutate(
         pool = [
             q for q in get_bank()["questions"] if q["cert_level"] == level
         ]
+        # practice draws only from featured (hard, real-exam-level) sets
+        pool = [q for q in pool if q["source"] in FEATURED_SETS]
         if domain and domain != "All domains":
             pool = [q for q in pool if q["domain"] == domain]
         if qset not in (None, "", "All sets"):
@@ -3055,6 +4740,7 @@ def exam_mutate(
                 "qids": [q["id"] for q in picked],
                 "answers": {},
                 "idx": 0,
+                "mode": "exam" if feedback == "exam" else "practice",
                 "deadline": time.time() + int(mins or 60) * 60,
                 "started": datetime.now(timezone.utc).isoformat(),
                 "started_epoch": time.time(),
@@ -3102,6 +4788,17 @@ def exam_mutate(
             s["remaining"] = state["deadline"] - now
         return s, no_update, no_update, no_update
 
+    if tid == "exam-flag":  # toggle the revisit-later flag on this question
+        s = dict(state)
+        flags = set(state.get("flags", []))
+        qid = str(state["qids"][state["idx"]])
+        if qid in flags:
+            flags.discard(qid)
+        else:
+            flags.add(qid)
+        s["flags"] = sorted(flags)
+        return s, no_update, no_update, no_update
+
     if tid_dict.get("type") == "exam-nav":
         s = dict(state)
         s["idx"] = int(tid_dict["index"])
@@ -3125,6 +4822,19 @@ def pause_label(state):
     if state and not state.get("submitted"):
         return "▶ Resume" if state.get("paused") else "⏸ Pause"
     return "⏸ Pause"
+
+
+@app.callback(
+    Output("exam-flag", "children"),
+    Input("exam-state", "data"),
+)
+def flag_label(state):
+    """Flag button reflects whether the current question is flagged."""
+    if state and not state.get("submitted") and state.get("qids"):
+        qid = str(state["qids"][state["idx"]])
+        flagged = qid in set(state.get("flags", []))
+        return "🚩 Flagged" if flagged else "🚩 Flag"
+    return "🚩 Flag"
 
 
 @app.callback(
@@ -3162,6 +4872,14 @@ def tick_timer(_n, state, result):
     return fmt_secs(remaining), cls, no_update, no_update, no_update, no_update
 
 
+def _answer_class(state, by_id, qid):
+    """Nav-button class by answer status: green = correct, red = wrong."""
+    a = state["answers"].get(str(qid))
+    if a is None:
+        return ""
+    return " correct" if a == by_id[qid]["correct_index"] else " wrong"
+
+
 @app.callback(
     Output("exam-qnum", "children"),
     Output("exam-question", "children"),
@@ -3179,6 +4897,9 @@ def render_question(state):
     if not state:
         return no_update
     paused = bool(state.get("paused"))
+    # practice mode evaluates answers instantly; real-exam mode hides all
+    # feedback until the exam is submitted
+    practice = state.get("mode", "practice") != "exam"
     if paused:  # hide the question while the exam is paused
         qnum = html.Div([html.Span("⏸ Exam paused", className="q-count")])
         qtext = (
@@ -3204,6 +4925,16 @@ def render_question(state):
     by_id = {q["id"]: q for q in get_bank()["questions"]}
     qids, idx = state["qids"], state["idx"]
     q = by_id[qids[idx]]
+    ans = state["answers"].get(str(q["id"]))
+    # instant practice feedback once the current question is answered
+    status_badge = None
+    if practice and ans is not None:
+        ok = ans == q["correct_index"]
+        status_badge = html.Span(
+            "✓ Correct" if ok else "✗ Wrong",
+            className=("badge pass" if ok else "badge fail"),
+            style={"fontSize": "12px", "padding": "3px 12px"},
+        )
     qnum = html.Div(
         [
             html.Span(f"Question {idx + 1} of {len(qids)}", className="q-count"),
@@ -3212,17 +4943,38 @@ def render_question(state):
                 f" · {q['difficulty']}",
                 style={"color": "#667085", "fontSize": "13px", "marginLeft": "6px"},
             ),
+            *([status_badge] if status_badge else []),
         ]
     )
-    opts = [{"label": o, "value": i} for i, o in enumerate(q["options"])]
-    value = state["answers"].get(str(q["id"]))
-    progress = f"{len(state['answers'])}/{len(qids)} answered · {LEVELS[0]['label'] if state['level'] == 'associate' else LEVELS[1]['label']}"
+    opts = []
+    for i, o in enumerate(q["options"]):
+        if practice and ans is not None and i == q["correct_index"]:
+            opts.append(
+                {"label": html.Span([o, "   ✓ correct"], className="opt-correct"), "value": i}
+            )
+        elif practice and ans is not None and i == ans:
+            opts.append(
+                {"label": html.Span([o, "   ✗ your pick"], className="opt-wrong"), "value": i}
+            )
+        else:
+            opts.append({"label": o, "value": i})
+    value = ans
+    lvl_label = next((l['label'] for l in LEVELS if l['value'] == state['level']), '')
+    flags = set(state.get("flags", []))
+    progress = (
+        f"{len(state['answers'])}/{len(qids)} answered · {lvl_label}"
+        + (f" · {len(flags)} flagged" if flags else "")
+    )
     nav = [
         html.Button(
-            str(i + 1),
+            (str(i + 1) + "🚩") if str(qid) in flags else str(i + 1),
             id={"type": "exam-nav", "index": i},
             className="nav-btn"
-            + (" answered" if str(qid) in state["answers"] else "")
+            + (
+                _answer_class(state, by_id, qid)
+                if practice
+                else (" answered" if str(qid) in state["answers"] else "")
+            )
             + (" current" if i == idx else ""),
             disabled=paused,
         )
