@@ -3585,6 +3585,31 @@ app.layout = html.Div(
                                             ],
                                             className="field",
                                         ),
+                                        html.Div(
+                                            [
+                                                html.Label("Mode"),
+                                                dcc.RadioItems(
+                                                    id="exam-feedback",
+                                                    options=[
+                                                        {
+                                                            "label": "🎯 Real exam — no feedback until you submit",
+                                                            "value": "exam",
+                                                        },
+                                                        {
+                                                            "label": "🧪 Practice — evaluate answers right away",
+                                                            "value": "practice",
+                                                        },
+                                                    ],
+                                                    value="practice",
+                                                    labelStyle={
+                                                        "display": "block",
+                                                        "marginBottom": "4px",
+                                                        "cursor": "pointer",
+                                                    },
+                                                ),
+                                            ],
+                                            className="field",
+                                        ),
                                         html.Button(
                                             "▶ Start exam",
                                             id="exam-start",
@@ -4676,12 +4701,13 @@ def toggle_exam_views(mode):
     State("exam-domain", "value"),
     State("exam-difficulty", "value"),
     State("exam-set", "value"),
+    State("exam-feedback", "value"),
     State("exam-state", "data"),
     State("exam-result", "data"),
 )
 def exam_mutate(
     n_start, opt_value, _prev, _next, _pause, _flag, _nav, _retake, _submit,
-    level, num, mins, domain, difficulty, qset, state, result,
+    level, num, mins, domain, difficulty, qset, feedback, state, result,
 ):
     tid = ctx.triggered_id
     tid_dict = tid if isinstance(tid, dict) else {}
@@ -4712,6 +4738,7 @@ def exam_mutate(
                 "qids": [q["id"] for q in picked],
                 "answers": {},
                 "idx": 0,
+                "mode": "exam" if feedback == "exam" else "practice",
                 "deadline": time.time() + int(mins or 60) * 60,
                 "started": datetime.now(timezone.utc).isoformat(),
                 "started_epoch": time.time(),
@@ -4868,6 +4895,9 @@ def render_question(state):
     if not state:
         return no_update
     paused = bool(state.get("paused"))
+    # practice mode evaluates answers instantly; real-exam mode hides all
+    # feedback until the exam is submitted
+    practice = state.get("mode", "practice") != "exam"
     if paused:  # hide the question while the exam is paused
         qnum = html.Div([html.Span("⏸ Exam paused", className="q-count")])
         qtext = (
@@ -4896,7 +4926,7 @@ def render_question(state):
     ans = state["answers"].get(str(q["id"]))
     # instant practice feedback once the current question is answered
     status_badge = None
-    if ans is not None:
+    if practice and ans is not None:
         ok = ans == q["correct_index"]
         status_badge = html.Span(
             "✓ Correct" if ok else "✗ Wrong",
@@ -4916,11 +4946,11 @@ def render_question(state):
     )
     opts = []
     for i, o in enumerate(q["options"]):
-        if ans is not None and i == q["correct_index"]:
+        if practice and ans is not None and i == q["correct_index"]:
             opts.append(
                 {"label": html.Span([o, "   ✓ correct"], className="opt-correct"), "value": i}
             )
-        elif ans is not None and i == ans:
+        elif practice and ans is not None and i == ans:
             opts.append(
                 {"label": html.Span([o, "   ✗ your pick"], className="opt-wrong"), "value": i}
             )
@@ -4938,7 +4968,11 @@ def render_question(state):
             (str(i + 1) + "🚩") if str(qid) in flags else str(i + 1),
             id={"type": "exam-nav", "index": i},
             className="nav-btn"
-            + _answer_class(state, by_id, qid)
+            + (
+                _answer_class(state, by_id, qid)
+                if practice
+                else (" answered" if str(qid) in state["answers"] else "")
+            )
             + (" current" if i == idx else ""),
             disabled=paused,
         )
