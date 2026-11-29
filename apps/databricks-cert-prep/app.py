@@ -4464,6 +4464,7 @@ FEATURED_SETS = {
     "Community Exam (45)",
     "Practice Exam 1 (45)",
     "Practice Exam 2 (45)",
+    "Coding Syntax (60)",
     "Core Complex (108)",
     "Complex 1 (45)",
     "Complex 2 (45)",
