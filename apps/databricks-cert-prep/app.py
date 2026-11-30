@@ -157,6 +157,8 @@ button:hover { filter:brightness(.96); }
 .nav-btn.current { outline:3px solid #ffb5aa; }
 .opt-correct { color:#1e7e34; font-weight:600; }
 .opt-wrong { color:#b42318; font-weight:600; }
+.exam-modal { position:fixed; inset:0; background:rgba(15,23,42,.5); display:flex; align-items:center; justify-content:center; z-index:1000; }
+.confirm-card { background:#fff; border-radius:14px; padding:26px 30px; max-width:430px; box-shadow:0 20px 50px rgba(15,23,42,.35); text-align:center; }
 .q-grid { display:flex; flex-wrap:wrap; gap:6px; margin-top:14px; }
 table.domains { border-collapse:collapse; width:100%; margin-top:8px; }
 table.domains th, table.domains td { padding:8px 10px; text-align:left; border-bottom:1px solid #e3e8ef; font-size:14px; }
@@ -214,6 +216,8 @@ button:hover { transform:translateY(-1px); box-shadow:0 3px 10px rgba(16,24,40,.
 .nav-btn.current { outline:3px solid #ffb5aa; box-shadow:0 0 0 4px rgba(255,181,170,.35); }
 .opt-correct { color:#1e7e34; font-weight:600; }
 .opt-wrong { color:#b42318; font-weight:600; }
+.exam-modal { position:fixed; inset:0; background:rgba(15,23,42,.5); display:flex; align-items:center; justify-content:center; z-index:1000; }
+.confirm-card { background:#fff; border-radius:14px; padding:26px 30px; max-width:430px; box-shadow:0 20px 50px rgba(15,23,42,.35); text-align:center; }
 .timer { font-size:26px; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:.5px; }
 .timer.paused { opacity:.6; }
 table.domains th { background:#eef2f8; font-weight:700; }
@@ -3484,9 +3488,9 @@ app.layout = html.Div(
                 # ------------------------------------------- PRACTICE EXAMS
                 html.Div(
                     [
-                        dcc.Store(id="exam-state"),
-                        dcc.Store(id="exam-result"),
-                        dcc.Store(id="exam-mode", data="setup"),
+                        dcc.Store(id="exam-state", storage_type="local"),
+                        dcc.Store(id="exam-result", storage_type="local"),
+                        dcc.Store(id="exam-mode", data="setup", storage_type="local"),
                         dcc.Interval(
                             id="exam-tick", interval=1000, disabled=True
                         ),
@@ -3756,9 +3760,44 @@ app.layout = html.Div(
                                     ],
                                     style={"display": "flex", "gap": "10px", "marginTop": "18px"},
                                 ),
-                                dcc.ConfirmDialog(
-                                    id="exam-confirm",
-                                    message="",
+                                html.Div(
+                                    id="exam-confirm-box",
+                                    className="exam-modal",
+                                    style={"display": "none"},
+                                    children=[
+                                        html.Div(
+                                            [
+                                                html.H3(
+                                                    "Submit the exam?",
+                                                    style={"margin": "0 0 8px"},
+                                                ),
+                                                html.P(
+                                                    id="exam-confirm-msg",
+                                                    className="muted",
+                                                ),
+                                                html.Div(
+                                                    [
+                                                        html.Button(
+                                                            "Yes, submit",
+                                                            id="exam-confirm-yes",
+                                                            className="btn-accent",
+                                                        ),
+                                                        html.Button(
+                                                            "Keep working",
+                                                            id="exam-confirm-no",
+                                                        ),
+                                                    ],
+                                                    style={
+                                                        "display": "flex",
+                                                        "gap": "10px",
+                                                        "justifyContent": "center",
+                                                        "marginTop": "16px",
+                                                    },
+                                                ),
+                                            ],
+                                            className="confirm-card",
+                                        )
+                                    ],
                                 ),
                                 html.Div(id="exam-nav", className="q-grid"),
                             ],
@@ -4714,7 +4753,7 @@ def toggle_exam_views(mode):
     Input({"type": "exam-nav", "index": ALL}, "n_clicks"),
     Input("exam-retake", "n_clicks"),
     Input("exam-submit", "n_clicks"),
-    Input("exam-confirm", "submit_n_clicks"),
+    Input("exam-confirm-yes", "n_clicks"),
     State("exam-level", "value"),
     State("exam-num", "value"),
     State("exam-mins", "value"),
@@ -4834,17 +4873,17 @@ def exam_mutate(
         s = dict(state)
         s["answers"] = dict(state["answers"])
         s["answers"][str(state["qids"][state["idx"]])] = int(opt_value)
-        return s, no_update, no_update, no_update
+        return s, no_update, no_update, False
 
     if tid == "exam-prev":
         s = dict(state)
         s["idx"] = max(0, state["idx"] - 1)
-        return s, no_update, no_update, no_update
+        return s, no_update, no_update, False
 
     if tid == "exam-next":
         s = dict(state)
         s["idx"] = min(len(state["qids"]) - 1, state["idx"] + 1)
-        return s, no_update, no_update, no_update
+        return s, no_update, no_update, False
 
     if tid == "exam-pause":  # pause / resume the exam and its timer
         s = dict(state)
@@ -4855,7 +4894,7 @@ def exam_mutate(
         else:
             s["paused"] = True
             s["remaining"] = state["deadline"] - now
-        return s, no_update, no_update, no_update
+        return s, no_update, no_update, False
 
     if tid == "exam-flag":  # toggle the revisit-later flag on this question
         s = dict(state)
@@ -4866,19 +4905,19 @@ def exam_mutate(
         else:
             flags.add(qid)
         s["flags"] = sorted(flags)
-        return s, no_update, no_update, no_update
+        return s, no_update, no_update, False
 
     if tid_dict.get("type") == "exam-nav":
         s = dict(state)
         s["idx"] = int(tid_dict["index"])
-        return s, no_update, no_update, no_update
+        return s, no_update, no_update, False
 
     if tid == "exam-submit" and state.get("sim"):
         # the real-exam simulation asks for confirmation first, like the
         # real certification exam; time-out auto-submit bypasses this gate
         return no_update
 
-    if tid in ("exam-submit", "exam-confirm"):
+    if tid in ("exam-submit", "exam-confirm-yes"):
         res = compute_results(state)
         save_attempt(state, res)
         s = dict(state)
@@ -4912,25 +4951,43 @@ def flag_label(state):
 
 
 @app.callback(
-    Output("exam-confirm", "displayed"),
-    Output("exam-confirm", "message"),
+    Output("exam-confirm-box", "style"),
+    Output("exam-confirm-msg", "children"),
     Input("exam-submit", "n_clicks"),
     State("exam-state", "data"),
     prevent_initial_call=True,
 )
-def sim_confirm_prompt(_n, state):
-    """Real-exam simulation confirms before submitting, warning about
-    unanswered questions exactly like the real certification exam."""
+def sim_confirm_open(_n, state):
+    """Real-exam simulation asks for confirmation in an in-app modal —
+    the native browser dialog's OK click never reaches the callback
+    inside the Databricks Apps runtime."""
     if state and state.get("sim") and not state.get("submitted"):
         unanswered = len(state["qids"]) - len(state["answers"])
         if unanswered:
             plural = "s" if unanswered != 1 else ""
-            return True, (
+            msg = (
                 f"You have {unanswered} unanswered question{plural}. "
-                "Submit the exam anyway?"
+                "Once you submit, answers can no longer be changed."
             )
-        return True, "Submit the exam and see your score?"
+        else:
+            msg = (
+                "You answered all questions. Once you submit, answers "
+                "can no longer be changed."
+            )
+        return {"display": "flex"}, msg
     return no_update, no_update
+
+
+@app.callback(
+    Output("exam-confirm-box", "style", allow_duplicate=True),
+    Input("exam-confirm-no", "n_clicks"),
+    Input("exam-confirm-yes", "n_clicks"),
+    prevent_initial_call=True,
+)
+def sim_confirm_close(_no, _yes):
+    """Both modal buttons close it; 'Yes, submit' also submits the exam
+    through exam_mutate."""
+    return {"display": "none"}
 
 
 @app.callback(
