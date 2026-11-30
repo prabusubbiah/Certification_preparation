@@ -3491,6 +3491,7 @@ app.layout = html.Div(
                         dcc.Store(id="exam-state", storage_type="local"),
                         dcc.Store(id="exam-result", storage_type="local"),
                         dcc.Store(id="exam-mode", data="setup", storage_type="local"),
+                        dcc.Store(id="exam-autosubmit"),
                         dcc.Interval(
                             id="exam-tick", interval=1000, disabled=True
                         ),
@@ -4754,6 +4755,7 @@ def toggle_exam_views(mode):
     Input("exam-retake", "n_clicks"),
     Input("exam-submit", "n_clicks"),
     Input("exam-confirm-yes", "n_clicks"),
+    Input("exam-autosubmit", "data"),
     State("exam-level", "value"),
     State("exam-num", "value"),
     State("exam-mins", "value"),
@@ -4766,7 +4768,7 @@ def toggle_exam_views(mode):
 )
 def exam_mutate(
     n_start, _sim, opt_value, _prev, _next, _pause, _flag, _nav, _retake, _submit,
-    _confirm,
+    _confirm, autosubmit,
     level, num, mins, domain, difficulty, qset, feedback, state, result,
 ):
     tid = ctx.triggered_id
@@ -4917,7 +4919,9 @@ def exam_mutate(
         # real certification exam; time-out auto-submit bypasses this gate
         return no_update
 
-    if tid in ("exam-submit", "exam-confirm-yes"):
+    if tid in ("exam-submit", "exam-confirm-yes", "exam-autosubmit"):
+        # "exam-autosubmit" fires when the timer signals expiry — the
+        # timeout auto-submit, which bypasses the confirmation modal
         res = compute_results(state)
         save_attempt(state, res)
         s = dict(state)
@@ -4993,36 +4997,32 @@ def sim_confirm_close(_no, _yes):
 @app.callback(
     Output("exam-timer", "children"),
     Output("exam-timer", "className"),
-    Output("exam-state", "data", allow_duplicate=True),
-    Output("exam-result", "data", allow_duplicate=True),
-    Output("exam-mode", "data", allow_duplicate=True),
-    Output("exam-tick", "disabled", allow_duplicate=True),
+    Output("exam-autosubmit", "data"),
     Input("exam-tick", "n_intervals"),
     State("exam-state", "data"),
     State("exam-result", "data"),
     prevent_initial_call=True,
 )
 def tick_timer(_n, state, result):
-    """Timer display + auto-submit at zero. Kept OUT of exam_mutate on
-    purpose: a 1s interval as an extra input there made Dash consolidate
-    user clicks with ticks, silently dropping the clicks."""
+    """Timer display + expiry signal. Deliberately does NOT write the
+    exam stores itself: this 1s callback racing exam_mutate's duplicate
+    outputs made Dash's duplicate-output consolidation silently drop
+    the slower response — the ~2s submit (Spark write) was dropped every
+    time while fast <0.1s answer clicks survived. Time expiry now only
+    publishes a trigger that exam_mutate consumes to auto-submit."""
     if not state or result is not None or state.get("submitted"):
-        return no_update, no_update, no_update, no_update, no_update, no_update
+        return no_update, no_update, no_update
     if state.get("paused"):
         return (
             f"⏸ {fmt_secs(state['remaining'])}",
             "timer paused",
-            no_update, no_update, no_update, no_update,
+            no_update,
         )
     remaining = state["deadline"] - time.time()
-    if remaining <= 0:  # time is up: auto-submit the exam
-        res = compute_results(state)
-        save_attempt(state, res)
-        s = dict(state)
-        s["submitted"] = True
-        return "00:00", "timer low", s, res, "results", True
+    if remaining <= 0:  # time is up: signal exam_mutate to auto-submit
+        return "00:00", "timer low", time.time()
     cls = "timer" + (" low" if remaining < 60 else "")
-    return fmt_secs(remaining), cls, no_update, no_update, no_update, no_update
+    return fmt_secs(remaining), cls, no_update
 
 
 def _answer_class(state, by_id, qid):
