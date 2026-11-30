@@ -3756,6 +3756,10 @@ app.layout = html.Div(
                                     ],
                                     style={"display": "flex", "gap": "10px", "marginTop": "18px"},
                                 ),
+                                dcc.ConfirmDialog(
+                                    id="exam-confirm",
+                                    message="",
+                                ),
                                 html.Div(id="exam-nav", className="q-grid"),
                             ],
                         ),
@@ -4710,6 +4714,7 @@ def toggle_exam_views(mode):
     Input({"type": "exam-nav", "index": ALL}, "n_clicks"),
     Input("exam-retake", "n_clicks"),
     Input("exam-submit", "n_clicks"),
+    Input("exam-confirm", "submit_n_clicks"),
     State("exam-level", "value"),
     State("exam-num", "value"),
     State("exam-mins", "value"),
@@ -4722,6 +4727,7 @@ def toggle_exam_views(mode):
 )
 def exam_mutate(
     n_start, _sim, opt_value, _prev, _next, _pause, _flag, _nav, _retake, _submit,
+    _confirm,
     level, num, mins, domain, difficulty, qset, feedback, state, result,
 ):
     tid = ctx.triggered_id
@@ -4770,6 +4776,7 @@ def exam_mutate(
                 "qids": [q["id"] for q in picked],
                 "answers": {},
                 "idx": 0,
+                "sim": True,
                 "mode": "exam",
                 "deadline": time.time() + mins_sim * 60,
                 "started": datetime.now(timezone.utc).isoformat(),
@@ -4866,7 +4873,12 @@ def exam_mutate(
         s["idx"] = int(tid_dict["index"])
         return s, no_update, no_update, no_update
 
-    if tid == "exam-submit":
+    if tid == "exam-submit" and state.get("sim"):
+        # the real-exam simulation asks for confirmation first, like the
+        # real certification exam; time-out auto-submit bypasses this gate
+        return no_update
+
+    if tid in ("exam-submit", "exam-confirm"):
         res = compute_results(state)
         save_attempt(state, res)
         s = dict(state)
@@ -4897,6 +4909,28 @@ def flag_label(state):
         flagged = qid in set(state.get("flags", []))
         return "🚩 Flagged" if flagged else "🚩 Flag"
     return "🚩 Flag"
+
+
+@app.callback(
+    Output("exam-confirm", "displayed"),
+    Output("exam-confirm", "message"),
+    Input("exam-submit", "n_clicks"),
+    State("exam-state", "data"),
+    prevent_initial_call=True,
+)
+def sim_confirm_prompt(_n, state):
+    """Real-exam simulation confirms before submitting, warning about
+    unanswered questions exactly like the real certification exam."""
+    if state and state.get("sim") and not state.get("submitted"):
+        unanswered = len(state["qids"]) - len(state["answers"])
+        if unanswered:
+            plural = "s" if unanswered != 1 else ""
+            return True, (
+                f"You have {unanswered} unanswered question{plural}. "
+                "Submit the exam anyway?"
+            )
+        return True, "Submit the exam and see your score?"
+    return no_update, no_update
 
 
 @app.callback(
@@ -4997,17 +5031,23 @@ def render_question(state):
             className=("badge pass" if ok else "badge fail"),
             style={"fontSize": "12px", "padding": "3px 12px"},
         )
-    qnum = html.Div(
-        [
-            html.Span(f"Question {idx + 1} of {len(qids)}", className="q-count"),
-            html.Span(q["domain"], className="chip"),
-            html.Span(
-                f" · {q['difficulty']}",
-                style={"color": "#667085", "fontSize": "13px", "marginLeft": "6px"},
-            ),
-            *([status_badge] if status_badge else []),
-        ]
-    )
+    sim = bool(state.get("sim"))
+    if sim:  # real-exam look: no domain/difficulty hints revealed
+        qnum = html.Div(
+            [html.Span(f"Question {idx + 1} of {len(qids)}", className="q-count")]
+        )
+    else:
+        qnum = html.Div(
+            [
+                html.Span(f"Question {idx + 1} of {len(qids)}", className="q-count"),
+                html.Span(q["domain"], className="chip"),
+                html.Span(
+                    f" · {q['difficulty']}",
+                    style={"color": "#667085", "fontSize": "13px", "marginLeft": "6px"},
+                ),
+                *([status_badge] if status_badge else []),
+            ]
+        )
     opts = []
     for i, o in enumerate(q["options"]):
         if practice and ans is not None and i == q["correct_index"]:
@@ -5023,10 +5063,17 @@ def render_question(state):
     value = ans
     lvl_label = next((l['label'] for l in LEVELS if l['value'] == state['level']), '')
     flags = set(state.get("flags", []))
-    progress = (
-        f"{len(state['answers'])}/{len(qids)} answered · {lvl_label}"
-        + (f" · {len(flags)} flagged" if flags else "")
-    )
+    if sim:  # exam-style status line beside the timer
+        progress = (
+            "Databricks Certified Data Engineer Associate · Exam simulation"
+            + f" · {len(state['answers'])}/{len(qids)} answered"
+            + (f" · {len(flags)} flagged" if flags else "")
+        )
+    else:
+        progress = (
+            f"{len(state['answers'])}/{len(qids)} answered · {lvl_label}"
+            + (f" · {len(flags)} flagged" if flags else "")
+        )
     nav = [
         html.Button(
             (str(i + 1) + "🚩") if str(qid) in flags else str(i + 1),
