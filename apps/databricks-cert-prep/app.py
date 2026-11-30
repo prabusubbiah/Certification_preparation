@@ -228,6 +228,23 @@ table.domains th { background:#eef2f8; font-weight:700; }
 label { font-size:11.5px; font-weight:700; color:#667085; text-transform:uppercase; letter-spacing:.6px; }
 ::-webkit-scrollbar { width:10px; height:10px; }
 ::-webkit-scrollbar-thumb { background:#c9d3e0; border-radius:8px; border:2px solid #f4f6fa; }
+
+/* ------------- real certification exam (Pearson-style) simulation theme ------------- */
+.pearson, .pearson * { font-family: Arial, Helvetica, Calibri, sans-serif; }
+.pearson .exam-top { background:#f1f1f1; border:1px solid #cfcfcf; border-radius:2px; padding:8px 12px; }
+.pearson .timer { font-size:15px; font-weight:700; letter-spacing:0; color:#333; }
+.pearson .muted { font-size:13px; color:#444; }
+.pearson .q-count { font-size:14px; color:#333; font-weight:700; }
+.pearson .q-text { font-size:15px; font-weight:400; color:#1a1a1a; margin:16px 0 18px; line-height:1.55; }
+.pearson #exam-options label { display:block; padding:10px 12px !important; border-radius:2px !important; border:1px solid #c9c9c9; margin:7px 0; background:#fff; font-size:15px; color:#1a1a1a; font-weight:400; }
+.pearson #exam-options label:hover { background:#eef4fb; border-color:#7aa7d9; }
+.pearson button { border-radius:2px !important; border:1px solid #8a8a8a; background:#f0f0f0; font-weight:400; font-size:13px; color:#222; padding:7px 14px; transition:none; }
+.pearson button:hover { transform:none; box-shadow:none; filter:none; background:#e4e4e4; }
+.pearson button.btn-accent { background:#2f5b9f; color:#fff; border-color:#2f5b9f; font-weight:700; }
+.pearson .nav-btn { min-width:34px; background:#fff; }
+.pearson .nav-btn.answered { background:#2f5b9f; color:#fff; border-color:#2f5b9f; }
+.pearson .nav-btn.current { outline:2px solid #333; box-shadow:none; }
+.pearson .q-grid { gap:4px; }
 """
 
 # --------------------------------------------------------- AI PREP GUIDE
@@ -5044,6 +5061,7 @@ def _answer_class(state, by_id, qid):
     Output("exam-prev", "disabled"),
     Output("exam-next", "disabled"),
     Output("exam-submit", "disabled"),
+    Output("view-running", "className"),
     Input("exam-state", "data"),
 )
 def render_question(state):
@@ -5053,6 +5071,7 @@ def render_question(state):
     # practice mode evaluates answers instantly; real-exam mode hides all
     # feedback until the exam is submitted
     practice = state.get("mode", "practice") != "exam"
+    sim = bool(state.get("sim"))  # real-certification-exam theme applies only to the simulation
     if paused:  # hide the question while the exam is paused
         qnum = html.Div([html.Span("⏸ Exam paused", className="q-count")])
         qtext = (
@@ -5074,6 +5093,7 @@ def render_question(state):
             qnum, qtext, [], None,
             "Exam paused — timer stopped", nav,
             True, True, True, True,
+            "pearson" if sim else "",
         )
     by_id = {q["id"]: q for q in get_bank()["questions"]}
     qids, idx = state["qids"], state["idx"]
@@ -5088,7 +5108,6 @@ def render_question(state):
             className=("badge pass" if ok else "badge fail"),
             style={"fontSize": "12px", "padding": "3px 12px"},
         )
-    sim = bool(state.get("sim"))
     if sim:  # real-exam look: no domain/difficulty hints revealed
         qnum = html.Div(
             [html.Span(f"Question {idx + 1} of {len(qids)}", className="q-count")]
@@ -5107,16 +5126,18 @@ def render_question(state):
         )
     opts = []
     for i, o in enumerate(q["options"]):
+        # the real certification exam shows lettered choices A. B. C. D.
+        label = f"{chr(65 + i)}.  {o}" if sim else o
         if practice and ans is not None and i == q["correct_index"]:
             opts.append(
-                {"label": html.Span([o, "   ✓ correct"], className="opt-correct"), "value": i}
+                {"label": html.Span([label, "   ✓ correct"], className="opt-correct"), "value": i}
             )
         elif practice and ans is not None and i == ans:
             opts.append(
-                {"label": html.Span([o, "   ✗ your pick"], className="opt-wrong"), "value": i}
+                {"label": html.Span([label, "   ✗ your pick"], className="opt-wrong"), "value": i}
             )
         else:
-            opts.append({"label": o, "value": i})
+            opts.append({"label": label, "value": i})
     value = ans
     lvl_label = next((l['label'] for l in LEVELS if l['value'] == state['level']), '')
     flags = set(state.get("flags", []))
@@ -5146,7 +5167,11 @@ def render_question(state):
         )
         for i, qid in enumerate(qids)
     ]
-    return qnum, q["question"], opts, value, progress, nav, False, False, False, False
+    return (
+        qnum, q["question"], opts, value, progress, nav,
+        False, False, False, False,
+        "pearson" if sim else "",
+    )
 
 
 @app.callback(
