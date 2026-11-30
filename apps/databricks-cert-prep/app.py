@@ -3615,6 +3615,16 @@ app.layout = html.Div(
                                             id="exam-start",
                                             className="btn-accent",
                                         ),
+                                        html.Button(
+                                            "🎯 Real exam simulation",
+                                            id="exam-sim",
+                                            title=(
+                                                "Full certification-style exam: 60 questions "
+                                                "across all sets, weighted by the official "
+                                                "domain weights, 90-minute timer, no feedback "
+                                                "until submit, passing bar 70%"
+                                            ),
+                                        ),
                                     ],
                                     className="controls",
                                 ),
@@ -4691,6 +4701,7 @@ def toggle_exam_views(mode):
     Output("exam-mode", "data"),
     Output("exam-tick", "disabled"),
     Input("exam-start", "n_clicks"),
+    Input("exam-sim", "n_clicks"),
     Input("exam-options", "value"),
     Input("exam-prev", "n_clicks"),
     Input("exam-next", "n_clicks"),
@@ -4710,7 +4721,7 @@ def toggle_exam_views(mode):
     State("exam-result", "data"),
 )
 def exam_mutate(
-    n_start, opt_value, _prev, _next, _pause, _flag, _nav, _retake, _submit,
+    n_start, _sim, opt_value, _prev, _next, _pause, _flag, _nav, _retake, _submit,
     level, num, mins, domain, difficulty, qset, feedback, state, result,
 ):
     tid = ctx.triggered_id
@@ -4719,6 +4730,55 @@ def exam_mutate(
     # -- lifecycle transitions ------------------------------------------
     if tid == "exam-retake":
         return None, None, "setup", True
+
+    if tid == "exam-sim":
+        # real certification exam simulation: 60 questions drawn across all
+        # featured sets, weighted by the official domain weights, 90-minute
+        # timer, real-exam mode (no instant feedback), 70% passing bar
+        pool = [
+            q for q in get_bank()["questions"] if q["cert_level"] == level
+        ]
+        pool = [q for q in pool if q["source"] in FEATURED_SETS]
+        if not pool:
+            return no_update
+        weights = {}
+        if level == "associate":
+            weights = {
+                "Data Transformation and Modeling (22%)": 13,
+                "Data Ingestion and Loading (21%)": 13,
+                "Working with Lakeflow Jobs (16%)": 10,
+                "Governance and Security (15%)": 9,
+                "Troubleshooting, Monitoring, and Optimization (10%)": 6,
+                "Implementing CI/CD (10%)": 6,
+                "Databricks Intelligence Platform (6%)": 3,
+            }
+        picked = []
+        for dom, quota in weights.items():
+            dom_pool = [q for q in pool if q["domain"] == dom]
+            picked += random.sample(dom_pool, min(quota, len(dom_pool)))
+        picked_ids = {q["id"] for q in picked}
+        remaining = [q for q in pool if q["id"] not in picked_ids]
+        if remaining:
+            picked += random.sample(
+                remaining, min(60 - len(picked), len(remaining))
+            )
+        picked = random.sample(picked, len(picked))  # shuffle question order
+        mins_sim = 90 if level == "associate" else max(1, len(picked)) * 2
+        return (
+            {
+                "level": level,
+                "qids": [q["id"] for q in picked],
+                "answers": {},
+                "idx": 0,
+                "mode": "exam",
+                "deadline": time.time() + mins_sim * 60,
+                "started": datetime.now(timezone.utc).isoformat(),
+                "started_epoch": time.time(),
+            },
+            None,
+            "running",
+            False,
+        )
 
     if tid == "exam-start":
         pool = [
